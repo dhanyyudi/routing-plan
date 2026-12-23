@@ -179,30 +179,11 @@ class TestSample10InvalidCoords:
 
 
 class TestIconPathsExist:
-    def test_all_maneuver_png_files_exist(self):
-        from routing_plan.core.maneuver_formatter import ICON_NAMES
-        png_dir = os.path.join(ROOT, "icons", "maneuvers_png")
-        for icon_name in set(ICON_NAMES.values()):
-            path = os.path.join(png_dir, f"{icon_name}.png")
-            assert os.path.exists(path), f"Missing PNG: {path}"
-
-    def test_icon_path_for_every_maneuver_type(self):
-        from routing_plan.core.maneuver_formatter import (
-            icon_path_for_maneuver_type, MANEUVER_TYPE_ICON,
-        )
-        for mtype in MANEUVER_TYPE_ICON:
-            path = icon_path_for_maneuver_type(mtype)
-            assert path is not None, f"No icon found for maneuver type {mtype}"
-            assert os.path.exists(path), f"Icon does not exist: {path}"
-
-    def test_png_dir_under_200_kb(self):
-        png_dir = os.path.join(ROOT, "icons", "maneuvers_png")
-        total = sum(
-            os.path.getsize(os.path.join(png_dir, f))
-            for f in os.listdir(png_dir) if f.endswith(".png")
-        )
-        kb = total / 1024
-        assert kb < 200, f"PNG total {kb:.0f} KB exceeds 200 KB budget"
+    def test_every_maneuver_type_has_an_icon_that_takes_the_theme_colour(self):
+        from routing_plan.core.maneuver_formatter import MANEUVER_TYPE_ICON, icon_path
+        for name in set(MANEUVER_TYPE_ICON.values()):
+            with open(icon_path(name), encoding="utf-8") as f:
+                assert 'stroke="currentColor"' in f.read(), name
 
 
 # ── OPEN-4: Waypoint.validate edge cases ───────────────────────────

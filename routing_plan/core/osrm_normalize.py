@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .maneuver_mapper import osrm_to_valhalla_type
+from .maneuver_mapper import osrm_instruction, osrm_to_valhalla_type
 
 
 # ── polyline6 codec ────────────────────────────────────────────────
@@ -97,24 +97,27 @@ def _build_leg_shape_and_maneuvers(steps: list[dict[str, Any]]) -> tuple[str, li
         step_geom = (step.get("geometry") or "").strip()
         pts = _decode_polyline6(step_geom)
         # Each step's polyline starts at the previous step's end point.
-        # Drop the duplicate so we don't render zero-length segments
-        # and so begin_shape_index points to the correct vertex.
+        # Drop the duplicate so we don't render zero-length segments. The
+        # maneuver is at that shared point, the last one so far.
+        begin_index = max(len(all_points) - 1, 0)
         if all_points and pts:
             pts = pts[1:]
 
-        instruction = step.get("name", "")
-        modifier = step.get("maneuver", {}).get("modifier")
-        step_type = step.get("maneuver", {}).get("type", "notification")
-        street_names: list[str] = [step["name"]] if step.get("name") else []
-        valhalla_type = osrm_to_valhalla_type(step_type, modifier)
+        maneuver = step.get("maneuver", {})
+        street = step.get("name") or step.get("ref") or ""
+        valhalla_type = osrm_to_valhalla_type(
+            maneuver.get("type", "notification"),
+            maneuver.get("modifier"),
+            step.get("driving_side", "right"),
+        )
 
         maneuvers.append({
             "type": valhalla_type,
-            "instruction": instruction,
-            "street_names": street_names,
+            "instruction": osrm_instruction(step, valhalla_type, street),
+            "street_names": [street] if street else [],
             "length": step.get("distance", 0) / 1000.0,
             "time": step.get("duration", 0),
-            "begin_shape_index": len(all_points),
+            "begin_shape_index": begin_index,
         })
         all_points.extend(pts)
 

@@ -1,3 +1,4 @@
+from .maneuver_formatter import translate_instruction
 from .route_renderer import build_route_layer, build_maneuvers_layer, build_stops_layer
 
 
@@ -169,6 +170,13 @@ class ValhallaNavigatorCore:
         if PluginSettings.get_auto_clear_previous():
             self._clear_previous_routing_plan()
 
+        # Translate here, so the panel, the layers and the exports agree.
+        for leg in response.get("trip", {}).get("legs", []):
+            for maneuver in leg.get("maneuvers", []):
+                maneuver["instruction"] = translate_instruction(
+                    maneuver.get("instruction", ""), self._last_lang,
+                )
+
         try:
             route_layer = build_route_layer(response)
             maneuvers_layer = build_maneuvers_layer(response)
@@ -188,12 +196,13 @@ class ValhallaNavigatorCore:
         self.dock.show(response, route_layer, maneuvers_layer, self._last_lang)
 
         canvas = self.iface.mapCanvas()
-        target_layer = stops_layer if stops_layer else route_layer
-        if target_layer:
-            layer_extent = target_layer.extent()
-            canvas_extent = canvas.mapSettings().layerExtentToOutputExtent(target_layer, layer_extent)
-            canvas_extent.scale(1.05)
-            canvas.setExtent(canvas_extent)
+        # The road can go around the stops, so show the line and the stops.
+        extent = route_layer.extent()
+        if stops_layer:
+            extent.combineExtentWith(stops_layer.extent())
+        extent = canvas.mapSettings().layerExtentToOutputExtent(route_layer, extent)
+        extent.scale(1.1)
+        canvas.setExtent(extent)
         canvas.refresh()
 
     def _show_error(self, error):

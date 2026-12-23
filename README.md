@@ -67,7 +67,7 @@ For QGIS 4, replace `QGIS3` with `QGIS4`. The code must work with both PyQt5 and
 
 1. Make an account at [route.dhanypedia.com](https://route.dhanypedia.com).
 2. Create an API key. Leave **Allowed domains** empty, because QGIS is not a website.
-3. In QGIS, open **Plugins → Routing Plan → Settings** and paste the key.
+3. In the QGIS menu bar, open **Routing Plan → Settings** and paste the key.
 
 QGIS stores the key encrypted in its authentication database. QGIS can ask for your master password.
 
@@ -80,7 +80,7 @@ QGIS stores the key encrypted in its authentication database. QGIS can ask for y
 5. In **Options**, set what to avoid, the time, and the language of the directions.
 6. Click **Compute route**.
 
-The other tools are in **Plugins → Routing Plan**.
+The other tools are in the **Routing Plan** menu of the QGIS menu bar.
 
 ## Privacy
 

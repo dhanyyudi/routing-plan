@@ -1,51 +1,45 @@
 import os
 
+# The numbers are in the Valhalla docs: docs/docs/api/route/api-reference.md
 MANEUVER_TYPE_ICON = {
-    0: "straight",        # kNone
-    1: "depart",          # kStart
-    2: "straight",        # kStartRight
-    3: "straight",        # kStartLeft
-    4: "arrive",          # kDestination
-    5: "straight",        # kDestinationRight
-    6: "straight",        # kDestinationLeft
-    7: "straight",        # kBecomes (unused?)
-    8: "straight",        # kBecomes
-    9: "continue",        # kContinue
-    10: "slight_right",    # kSlightRight
-    11: "turn_right",      # kRight
-    12: "sharp_right",     # kSharpRight
-    13: "uturn_right",     # kUturnRight
-    14: "uturn_left",      # kUturnLeft
-    15: "sharp_left",      # kSharpLeft
-    16: "turn_left",       # kLeft
-    17: "slight_left",     # kSlightLeft
-    18: "ramp_right",      # kRampStraight
-    19: "ramp_left",       # kRampRight
-    20: "ramp_right",      # kRampLeft
-    21: "ferry",           # kFerryEnter
-    22: "ferry",           # kFerryExit
-    23: "merge",           # kMerge
-    24: "straight",        # kTransitConnectionStart
-    25: "straight",        # kTransitConnectionTransfer
+    0: "straight",         # kNone
+    1: "depart",           # kStart
+    2: "depart",           # kStartRight
+    3: "depart",           # kStartLeft
+    4: "arrive",           # kDestination
+    5: "arrive",           # kDestinationRight
+    6: "arrive",           # kDestinationLeft
+    7: "straight",         # kBecomes
+    8: "straight",         # kContinue
+    9: "slight_right",     # kSlightRight
+    10: "turn_right",      # kRight
+    11: "sharp_right",     # kSharpRight
+    12: "uturn_right",     # kUturnRight
+    13: "uturn_left",      # kUturnLeft
+    14: "sharp_left",      # kSharpLeft
+    15: "turn_left",       # kLeft
+    16: "slight_left",     # kSlightLeft
+    17: "straight",        # kRampStraight
+    18: "ramp_right",      # kRampRight
+    19: "ramp_left",       # kRampLeft
+    20: "ramp_right",      # kExitRight
+    21: "ramp_left",       # kExitLeft
+    22: "straight",        # kStayStraight
+    23: "slight_right",    # kStayRight
+    24: "slight_left",     # kStayLeft
+    25: "merge",           # kMerge
     26: "roundabout",      # kRoundaboutEnter
     27: "roundabout",      # kRoundaboutExit
-    28: "straight",        # kTransitConnectionDestination
-    29: "straight",        # kTransit
-    30: "straight",        # kPostTransitConnection
-    31: "straight",        # kPostTransitConnectionDestination
-    32: "straight",        # kPostTransitContinue
-    33: "straight",        # kPostTransitConnectionRamp
-    34: "straight",        # kTransitPlatformEnter
-    35: "straight",        # kTransitPlatformExit
-    36: "straight",        # kTransitStationEnter
-    37: "straight",        # kTransitStationExit
+    28: "ferry",           # kFerryEnter
+    29: "ferry",           # kFerryExit
+    37: "merge",           # kMergeRight
+    38: "merge",           # kMergeLeft
 }
 
 MANEUVER_UNICODE = {
     "depart": "⬆",
     "arrive": "🏁",
     "straight": "⬆",
-    "continue": "⬆",
     "turn_left": "↰",
     "turn_right": "↱",
     "slight_left": "↖",
@@ -61,46 +55,20 @@ MANEUVER_UNICODE = {
     "ferry": "⛴",
 }
 
-ICON_NAMES = {
-    "depart": "maneuver_depart",
-    "arrive": "maneuver_arrive",
-    "straight": "maneuver_straight",
-    "continue": "maneuver_straight",
-    "turn_left": "maneuver_turn_left",
-    "turn_right": "maneuver_turn_right",
-    "slight_left": "maneuver_slight_left",
-    "slight_right": "maneuver_slight_right",
-    "sharp_left": "maneuver_sharp_left",
-    "sharp_right": "maneuver_sharp_right",
-    "uturn_left": "maneuver_uturn_left",
-    "uturn_right": "maneuver_uturn_right",
-    "roundabout": "maneuver_roundabout",
-    "ramp_left": "maneuver_ramp_left",
-    "ramp_right": "maneuver_ramp_right",
-    "merge": "maneuver_merge",
-    "ferry": "maneuver_ferry",
-}
+_ICONS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "icons", "maneuvers")
 
 
 def icon_for_maneuver_type(maneuver_type):
-    icon_key = MANEUVER_TYPE_ICON.get(maneuver_type, "straight")
-    return ICON_NAMES.get(icon_key, "maneuver_straight")
+    """Return the name of an SVG file in ``icons/maneuvers``."""
+    return MANEUVER_TYPE_ICON.get(maneuver_type, "straight")
 
 
 def unicode_for_maneuver_type(maneuver_type):
-    icon_key = MANEUVER_TYPE_ICON.get(maneuver_type, "straight")
-    return MANEUVER_UNICODE.get(icon_key, "⬆")
+    return MANEUVER_UNICODE[icon_for_maneuver_type(maneuver_type)]
 
 
-_ICONS_DIR = os.path.join(os.path.dirname(__file__), "..", "icons", "maneuvers_png")
-
-
-def icon_path_for_maneuver_type(maneuver_type):
-    icon_name = icon_for_maneuver_type(maneuver_type)
-    path = os.path.join(_ICONS_DIR, f"{icon_name}.png")
-    if os.path.exists(path):
-        return path
-    return None
+def icon_path(name):
+    return os.path.join(_ICONS_DIR, f"{name}.svg")
 
 
 def format_distance(meters):
@@ -204,14 +172,23 @@ _TRANSLATION_RULES = [
     (r"^Take the ramp on the left onto ", "Ambil ramp kiri ke "),
     (r"^Take the ramp on the right\.", "Ambil ramp di kanan."),
     (r"^Take the ramp on the left\.", "Ambil ramp di kiri."),
+    (r"^Take the ramp onto ", "Ambil ramp ke "),
     (r"^Take the ramp\.", "Ambil ramp."),
     (r"^Take the ramp", "Ambil ramp"),
-    (r"^Enter the roundabout and take the 1st exit", "Masuk bundaran, ambil jalan keluar ke-1"),
-    (r"^Enter the roundabout and take the 2nd exit", "Masuk bundaran, ambil jalan keluar ke-2"),
-    (r"^Enter the roundabout and take the 3rd exit", "Masuk bundaran, ambil jalan keluar ke-3"),
-    (r"^Enter the roundabout and take the 4th exit", "Masuk bundaran, ambil jalan keluar ke-4"),
-    (r"^Enter the roundabout and take the 5th exit", "Masuk bundaran, ambil jalan keluar ke-5"),
-    (r"^Enter the roundabout and take the (\d+)th exit", "Masuk bundaran, ambil jalan keluar ke-\\1"),
+    (r"^Take the exit on the right onto ", "Ambil jalan keluar kanan ke "),
+    (r"^Take the exit on the left onto ", "Ambil jalan keluar kiri ke "),
+    (r"^Take the exit on the right", "Ambil jalan keluar di kanan"),
+    (r"^Take the exit on the left", "Ambil jalan keluar di kiri"),
+    (r"^Make a U-turn onto ", "Putar balik ke "),
+    (r"^Make a U-turn", "Putar balik"),
+    (r"^Make a right U-turn onto ", "Putar balik ke kanan ke "),
+    (r"^Make a left U-turn onto ", "Putar balik ke kiri ke "),
+    (r"^Make a right U-turn", "Putar balik ke kanan"),
+    (r"^Make a left U-turn", "Putar balik ke kiri"),
+    (r"^Enter the roundabout and take the (\d+)(?:st|nd|rd|th) exit onto ",
+     r"Masuk bundaran, ambil jalan keluar ke-\1 ke "),
+    (r"^Enter the roundabout and take the (\d+)(?:st|nd|rd|th) exit",
+     r"Masuk bundaran, ambil jalan keluar ke-\1"),
     (r"^Enter the roundabout\.", "Masuk bundaran."),
     (r"^Enter the roundabout", "Masuk bundaran"),
     (r"^Exit the roundabout onto ", "Keluar bundaran ke "),
@@ -232,6 +209,7 @@ _TRANSLATION_RULES = [
     (r"^You have arrived at ", "Anda telah tiba di "),
     (r"^Head ", "Menuju "),
     (r"^Start on ", "Mulai di "),
+    (r"^Start\.", "Mulai."),
     (r"^Go north onto ", "Ke utara ke "),
     (r"^Go south onto ", "Ke selatan ke "),
     (r"^Go east onto ", "Ke timur ke "),
@@ -252,6 +230,10 @@ _TRANSLATION_RULES = [
     (r"^Go south\.", "Ke selatan."),
     (r"^Go east\.", "Ke timur."),
     (r"^Go west\.", "Ke barat."),
+    (r"^Go northwest", "Ke barat laut"),
+    (r"^Go northeast", "Ke timur laut"),
+    (r"^Go southwest", "Ke barat daya"),
+    (r"^Go southeast", "Ke tenggara"),
     (r"^Go north", "Ke utara"),
     (r"^Go south", "Ke selatan"),
     (r"^Go east", "Ke timur"),
@@ -276,6 +258,10 @@ _TRANSLATION_RULES = [
     (r"^Drive south\.", "Berkendara ke selatan."),
     (r"^Drive east\.", "Berkendara ke timur."),
     (r"^Drive west\.", "Berkendara ke barat."),
+    (r"^Drive northwest", "Berkendara ke barat laut"),
+    (r"^Drive northeast", "Berkendara ke timur laut"),
+    (r"^Drive southwest", "Berkendara ke barat daya"),
+    (r"^Drive southeast", "Berkendara ke tenggara"),
     (r"^Drive north", "Berkendara ke utara"),
     (r"^Drive south", "Berkendara ke selatan"),
     (r"^Drive east", "Berkendara ke timur"),
@@ -292,6 +278,10 @@ _TRANSLATION_RULES = [
     (r"^Walk south\.", "Jalan ke selatan."),
     (r"^Walk east\.", "Jalan ke timur."),
     (r"^Walk west\.", "Jalan ke barat."),
+    (r"^Walk northwest", "Jalan ke barat laut"),
+    (r"^Walk northeast", "Jalan ke timur laut"),
+    (r"^Walk southwest", "Jalan ke barat daya"),
+    (r"^Walk southeast", "Jalan ke tenggara"),
     (r"^Walk north", "Jalan ke utara"),
     (r"^Walk south", "Jalan ke selatan"),
     (r"^Walk east", "Jalan ke timur"),

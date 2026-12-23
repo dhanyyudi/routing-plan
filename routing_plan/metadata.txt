@@ -41,6 +41,13 @@ qgisMaximumVersion=4.99
       no route, or no connection.
     - Fix: the OD Matrix, Snap to Road, Map Matching and Elevation
       windows failed with Valhalla servers.
+    - New turn icons in the directions panel. They stay sharp on
+      high-resolution screens.
+    - Fix: the turn icons were wrong for Valhalla routes. For example, a
+      right turn had the icon for a slight right turn.
+    - Fix: OSRM directions had only a street name, or no text. Now they
+      tell what to do, in English or Indonesian.
+    - Fix: the map now shows the full route, not only the stops.
     - Fix: isochrones lost the holes in areas and had contour value 0.
     - Fix: the lengths of matched road segments were 1000 times too small.
     - Fix: the request timeout in Settings had no effect.

@@ -1,30 +1,56 @@
 import os
 
-from qgis.PyQt.QtCore import Qt, QSize, QRect
-from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPainter
+from functools import lru_cache
+
+from qgis.PyQt.QtCore import QByteArray, Qt, QSize, QRect, QRectF
+from qgis.PyQt.QtGui import QColor, QFont, QPainter, QPen
+from qgis.PyQt.QtSvg import QSvgRenderer
 from qgis.PyQt.QtWidgets import QStyledItemDelegate, QStyle
 
 from ..core.maneuver_formatter import (
     format_distance,
     format_total_summary,
-    icon_path_for_maneuver_type,
-    unicode_for_maneuver_type,
-    translate_instruction,
+    icon_for_maneuver_type,
+    icon_path,
 )
 from ..i18n import tr
 from .theme import apply_theme, colors
 from .widgets import FlowLayout, button, label, section
 
+ICON_ROLE = Qt.ItemDataRole.UserRole + 3
+
+
+@lru_cache(maxsize=None)
+def _glyph(name, ink):
+    """Load a maneuver icon in the colour ``ink``."""
+    with open(icon_path(name), encoding="utf-8") as f:
+        svg = f.read().replace("currentColor", ink)
+    return QSvgRenderer(QByteArray(svg.encode("utf-8")))
+
+
+def draw_maneuver_icon(painter, rect, name, theme):
+    """Draw a maneuver icon on a tile. The start is white and the end is
+    yellow, as in the NusaRoad logo. Turns are blue."""
+    fill, ink = {
+        "depart": ("#FFFFFF", "#1C1C1E"),
+        "arrive": ("#F2DE9B", "#1C1C1E"),
+        "straight": (theme["surface"], theme["text"]),
+    }.get(name, (theme["primary"], theme["on_primary"]))
+    painter.setPen(QPen(QColor(theme["border"]), 1.5))
+    painter.setBrush(QColor(fill))
+    painter.drawRoundedRect(QRectF(rect).adjusted(1, 1, -1, -1), 10, 10)
+    margin = rect.width() / 6
+    _glyph(name, ink).render(painter, QRectF(rect).adjusted(margin, margin, -margin, -margin))
+
 
 class DirectionItemDelegate(QStyledItemDelegate):
-    """Google Maps-style item rendering for directions dock.
+    """Draw one line of the directions:
 
-    Layout per item:
-        [ICON 28px]  Turn left onto Jl. Sudirman
-                      819 m
+        [icon]  Turn left onto Jl. Sudirman
+                819 m
     """
     PADDING = 12
-    ICON_SIZE = 28
+    ICON_SIZE = 36
     ITEM_HEIGHT = 60
     INSTRUCTION_PT = 13
     DISTANCE_PT = 10
@@ -48,14 +74,12 @@ class DirectionItemDelegate(QStyledItemDelegate):
         painter.drawLine(option.rect.bottomLeft(), option.rect.bottomRight())
 
         # Icon
-        icon = index.data(Qt.ItemDataRole.DecorationRole)
         icon_rect = QRect(
             option.rect.left() + self.PADDING,
             option.rect.top() + (option.rect.height() - self.ICON_SIZE) // 2,
             self.ICON_SIZE, self.ICON_SIZE,
         )
-        if icon and not icon.isNull():
-            self._tinted_icon(icon, text_color).paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter)
+        draw_maneuver_icon(painter, icon_rect, index.data(ICON_ROLE) or "straight", theme)
 
         # Text area
         text_left = option.rect.left() + self.PADDING + self.ICON_SIZE + self.PADDING
@@ -92,22 +116,6 @@ class DirectionItemDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option, index):
         return QSize(0, self.ITEM_HEIGHT)
-
-    def _tinted_icon(self, icon, color):
-        from qgis.PyQt.QtGui import QPixmap, QImage
-        pixmap = icon.pixmap(self.ICON_SIZE, self.ICON_SIZE)
-        if pixmap.isNull():
-            return icon
-        image = pixmap.toImage()
-        tinted = QImage(image.size(), QImage.Format.Format_ARGB32)
-        tinted.fill(Qt.GlobalColor.transparent)
-        tp = QPainter(tinted)
-        tp.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-        tp.drawImage(0, 0, image)
-        tp.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        tp.fillRect(tinted.rect(), color)
-        tp.end()
-        return QIcon(QPixmap.fromImage(tinted))
 
 
 class DirectionsDock:
@@ -191,7 +199,6 @@ class DirectionsDock:
         self.list_widget = QListWidget()
         self.list_widget.setMouseTracking(True)
         self.list_widget.setItemDelegate(DirectionItemDelegate(self.list_widget))
-        self.list_widget.setIconSize(QSize(DirectionItemDelegate.ICON_SIZE, DirectionItemDelegate.ICON_SIZE))
         self.list_widget.itemClicked.connect(self._on_item_clicked)
 
         layout.addWidget(self.header_label)
@@ -224,9 +231,7 @@ class DirectionsDock:
             shape_str = leg.get("shape", "")
             coords = decode_polyline6(shape_str)
             for m in leg.get("maneuvers", []):
-                icon_path = icon_path_for_maneuver_type(m.get("type", 0))
                 instruction = m.get("instruction", "")
-                instruction = translate_instruction(instruction, self._lang)
                 length_m = m.get("length", 0)
                 if response.get("trip", {}).get("units") == "miles":
                     length_m = length_m * 1609.34
@@ -235,12 +240,7 @@ class DirectionsDock:
                 dist_text = format_distance(length_m) if length_m > 0 else ""
 
                 item = QListWidgetItem()
-                if icon_path:
-                    item.setIcon(QIcon(icon_path))
-                else:
-                    unicode_icon = unicode_for_maneuver_type(m.get("type", 0))
-                    item.setText(f"{unicode_icon}  {instruction}")
-
+                item.setData(ICON_ROLE, icon_for_maneuver_type(m.get("type", 0)))
                 item.setData(Qt.ItemDataRole.UserRole + 1, instruction)
                 item.setData(Qt.ItemDataRole.UserRole + 2, dist_text)
                 item.setToolTip(f"{instruction}\n{dist_text}" if dist_text else instruction)
