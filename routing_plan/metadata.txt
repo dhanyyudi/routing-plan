@@ -1,12 +1,13 @@
 [general]
 name=Routing Plan
 qgisMinimumVersion=3.44
-description=Routes, isochrones, OD matrix, map matching and elevation profiles. Uses NusaRoad for Indonesia, OSRM for the whole world, or your own Valhalla server.
+description=Routes, isochrones, OD matrix, map matching and elevation profiles. Uses NusaRoad for Indonesia, or Valhalla and OSRM for the whole world.
 about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     clicks) with turn-by-turn directions. Three route sources: NusaRoad
     (Indonesia, needs a free API key from https://route.dhanypedia.com),
-    OSRM (whole world) and your own Valhalla server. Also isochrones,
-    OD matrix, map matching, elevation profiles and snap to road.
+    Valhalla and OSRM (whole world, public servers or your own). Also
+    isochrones, OD matrix, map matching, elevation profiles and snap to
+    road. Road data: OpenStreetMap contributors.
     The coordinates of your points go to the route source that you choose.
 version=0.3.0
 author=Dhany Yudi Prasetyo
@@ -31,9 +32,9 @@ qgisMaximumVersion=4.99
     - Add NusaRoad as a route source for Indonesia, with vehicle profiles
       such as van and light truck 4 t. It needs an API key. QGIS stores
       the key encrypted in its authentication database.
-    - Remove the old default Valhalla server, which no longer exists.
-      Settings with that address change to NusaRoad. The address of your
-      own Valhalla server stays.
+    - The old default Valhalla server no longer exists. The new default is
+      the public Valhalla server of FOSSGIS (valhalla1.openstreetmap.de),
+      for light use only. The address of your own Valhalla server stays.
     - New design for all windows and the directions panel, for light and
       dark QGIS themes, in English and Indonesian.
     - Windows no longer block the map. You can pick points on the map.

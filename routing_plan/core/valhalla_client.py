@@ -1,6 +1,10 @@
 import json
 
+from .settings import DEFAULT_ENDPOINT_VALHALLA
+
 USER_AGENT = b"RoutingPlanQGIS/0.3.0"
+# The public Valhalla server asks published apps to send this header.
+CLIENT_ID = b"routing-plan-qgis"
 
 
 # ── polyline6 decoder ──────────────────────────────────────────────
@@ -118,13 +122,16 @@ def _classify_error(status, body, retry_after=None):
         code = data.get("error_code")
         msg = data.get("error", "Unknown error")
     except Exception:
-        kind = "unavailable" if status in (502, 503, 504) else "invalid"
-        return ValhallaError(kind, status, str(body)[:500])
+        kind = {429: "rate_limited", 502: "unavailable", 503: "unavailable",
+                504: "unavailable"}.get(status, "invalid")
+        return ValhallaError(kind, status, str(body)[:500], retry_after=retry_after)
     if isinstance(msg, dict):
         # NusaRoad sends an object; Valhalla itself sends text.
         code = msg.get("code")
         kind = NUSAROAD_ERROR_KINDS.get(code, "invalid")
         return ValhallaError(kind, code, msg.get("message", ""), data, retry_after)
+    if status == 429:
+        return ValhallaError("rate_limited", status, msg, data, retry_after)
     if code in NO_ROUTE_CODES:
         return ValhallaError("no_route", code, msg, data)
     if code in OUT_OF_COVERAGE_CODES:
@@ -141,13 +148,13 @@ VALID_COSTING_MODES = frozenset({
 
 
 class ValhallaClient:
-    """Client for a Valhalla server that the user runs or has access to."""
+    """Client for a Valhalla server: the public one or the user's own."""
 
     costing_modes = VALID_COSTING_MODES
     # Id of a QGIS authentication configuration to add to every request.
     authcfg = ""
 
-    def __init__(self, endpoint="", timeout=60):
+    def __init__(self, endpoint=DEFAULT_ENDPOINT_VALHALLA, timeout=60):
         self.endpoint = endpoint.rstrip("/")
         self.timeout = timeout
 
@@ -361,13 +368,11 @@ class ValhallaClient:
         from qgis.PyQt.QtNetwork import QNetworkRequest
         from qgis.core import QgsBlockingNetworkRequest
 
-        if not self.endpoint:
-            raise ValhallaError("no_server", -1, "No Valhalla server is set")
-
         url = QUrl(self.endpoint + path)
         request = QNetworkRequest(url)
         request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/json")
         request.setRawHeader(b"User-Agent", USER_AGENT)
+        request.setRawHeader(b"X-Client-Id", CLIENT_ID)
         request.setTransferTimeout(self.timeout * 1000)
         body = QByteArray(json.dumps(payload).encode("utf-8"))
 

@@ -10,7 +10,7 @@ class TestSettingsDefaults:
         from routing_plan.core.settings import DEFAULT_ENDPOINTS, DEFAULT_ENGINE
         assert DEFAULT_ENGINE == "nusaroad"
         assert DEFAULT_ENDPOINTS["nusaroad"] == NUSAROAD_ENDPOINT
-        assert DEFAULT_ENDPOINTS["valhalla"] == ""
+        assert DEFAULT_ENDPOINTS["valhalla"] == "https://valhalla1.openstreetmap.de"
 
     def test_default_costing(self):
         from routing_plan.core.settings import DEFAULT_COSTING

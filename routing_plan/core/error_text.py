@@ -3,7 +3,7 @@
 from ..i18n import tr
 
 # Error kinds that the user fixes in Settings.
-SETTINGS_ERRORS = frozenset({"auth_missing", "auth", "auth_browser_key", "no_server"})
+SETTINGS_ERRORS = frozenset({"auth_missing", "auth", "auth_browser_key"})
 
 _TRANSLATED_KINDS = SETTINGS_ERRORS | {
     "plan", "too_large", "quota", "unavailable", "unsupported",

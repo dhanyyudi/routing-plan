@@ -9,7 +9,7 @@ Routes with turn-by-turn directions, isochrones, OD matrix and map matching for 
 | Source | Area | What you need |
 |---|---|---|
 | [NusaRoad](https://route.dhanypedia.com) (default) | Indonesia | An API key. A Free account costs nothing. |
-| Your own [Valhalla](https://github.com/valhalla/valhalla) server | The area of your server | The server address |
+| [Valhalla](https://github.com/valhalla/valhalla) server | The whole world, or the area of your own server | Nothing. The default is the [public server of FOSSGIS](https://valhalla.openstreetmap.de), for light use only. You can enter the address of your own server in Settings. |
 | [OSRM](https://project-osrm.org/) | The whole world | Nothing. The default is the public demo server, for light use only. |
 
 Each source has different features:
@@ -85,6 +85,12 @@ The other tools are in the **Routing Plan** menu of the QGIS menu bar.
 ## Privacy
 
 The plugin sends the coordinates of your points to the route source that you choose. A route that you export to HTML loads its map from OpenStreetMap when you open the file.
+
+## Map data
+
+Road data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). You can [report a map error](https://www.openstreetmap.org/fixthemap).
+
+The public servers have usage rules, for example a maximum of 1 request each second. Read the [terms of FOSSGIS](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/). For heavy use, run your own server or use NusaRoad.
 
 ## Tests
 

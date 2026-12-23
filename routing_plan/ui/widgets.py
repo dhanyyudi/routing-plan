@@ -392,10 +392,6 @@ class RoutingDialog(QDialog):
             self.engine_note.show_message(
                 tr("nusaroad_key_needed", link=link("settings", tr("open_settings"))), "warning",
             )
-        elif engine == "valhalla" and not PluginSettings.get_endpoint_for("valhalla"):
-            self.engine_note.show_message(
-                tr("valhalla_server_needed", link=link("settings", tr("open_settings"))), "warning",
-            )
         else:
             self.engine_note.show_message(self.engine_hint(engine), "info")
 

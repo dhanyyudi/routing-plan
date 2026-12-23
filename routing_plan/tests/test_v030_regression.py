@@ -9,11 +9,12 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT.parent))
 
 from routing_plan.core.valhalla_client import (  # noqa: E402
-    ValhallaError, ValhallaClient, flat_matrix, locate_results, shape_points,
+    ValhallaClient, _classify_error, flat_matrix, locate_results, shape_points,
 )
 from routing_plan.core.waypoint_loader import Waypoint  # noqa: E402
 
 RETIRED = "https://valhalla.dhanypedia.it.com"
+PUBLIC = "https://valhalla1.openstreetmap.de"
 
 
 class FakeSettings(dict):
@@ -42,10 +43,10 @@ def store(monkeypatch):
 
 class TestMigration:
     @pytest.mark.parametrize("before,engine,endpoint", [
-        ({}, "nusaroad", ""),
-        ({"endpoint_valhalla": RETIRED}, "nusaroad", ""),
-        ({"endpoint_valhalla": RETIRED + "/", "engine": "valhalla"}, "nusaroad", ""),
-        ({"engine": "osrm"}, "osrm", ""),
+        ({}, "nusaroad", PUBLIC),
+        ({"endpoint_valhalla": RETIRED}, "nusaroad", PUBLIC),
+        ({"endpoint_valhalla": RETIRED + "/", "engine": "valhalla"}, "valhalla", PUBLIC),
+        ({"engine": "osrm"}, "osrm", PUBLIC),
         ({"endpoint_valhalla": "http://localhost:8002"}, "valhalla", "http://localhost:8002"),
         ({"endpoint_valhalla": "http://localhost:8002", "engine": "osrm"},
          "osrm", "http://localhost:8002"),
@@ -102,10 +103,17 @@ class TestShape:
         assert sent["shape"] == self.EXPECTED
 
 
-def test_valhalla_without_an_address():
-    with pytest.raises(ValhallaError) as error:
-        ValhallaClient().route([Waypoint(lat=0, lon=0), Waypoint(lat=1, lon=1)])
-    assert error.value.kind == "no_server"
+def test_a_default_address_is_not_stored(store):
+    from routing_plan.core.settings import PluginSettings
+    PluginSettings.set_endpoint_for("valhalla", PUBLIC + "/")
+    assert PUBLIC not in store.values()
+    assert PluginSettings.get_endpoint_for("valhalla") == PUBLIC
+
+
+@pytest.mark.parametrize("body", ["Too Many Requests", '{"error": "slow down"}'])
+def test_rate_limit_of_a_public_server(body):
+    error = _classify_error(429, body, 5)
+    assert (error.kind, error.retry_after) == ("rate_limited", 5)
 
 
 class TestOrder:

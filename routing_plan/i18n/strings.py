@@ -23,9 +23,11 @@ ID = {
     "engine_valhalla": "Server Valhalla",
     "engine_osrm": "OSRM",
     "nusaroad_key_needed": "NusaRoad memerlukan API key. Akun Free tidak berbayar. {link}",
-    "valhalla_server_needed": "Alamat server Valhalla belum diisi. {link}",
     "hint_route_nusaroad": "Jaringan jalan Indonesia, memakai kuota API key Anda.",
-    "hint_route_valhalla": "Memakai server Valhalla yang alamatnya Anda isi di Pengaturan.",
+    "hint_route_valhalla": (
+        "Jaringan jalan seluruh dunia. Alamat bawaannya adalah server publik "
+        "Valhalla dari FOSSGIS, hanya untuk pemakaian ringan."
+    ),
     "hint_route_osrm": (
         "Jaringan jalan seluruh dunia. Alamat bawaannya adalah server demo publik "
         "OSRM, hanya untuk pemakaian ringan."
@@ -160,7 +162,6 @@ ID = {
         "API key ini hanya berlaku untuk situs web tertentu. Untuk QGIS, buat key "
         "dengan “Domain diizinkan” kosong."
     ),
-    "error_no_server": "Alamat server Valhalla belum diisi.",
     "error_plan": (
         "Paket API key Anda tidak mencakup fitur ini. Map matching dan urutan "
         "tercepat memerlukan paket Custom API."
@@ -310,7 +311,10 @@ ID = {
         "Isi master password QGIS, lalu coba lagi."
     ),
     "valhalla_url": "Alamat server Valhalla",
-    "valhalla_hint": "Server Valhalla milik Anda sendiri. Semua fitur plugin tersedia di sini.",
+    "valhalla_hint": (
+        "Kosongkan untuk memakai server publik Valhalla dari FOSSGIS, hanya untuk "
+        "pemakaian ringan. Anda juga bisa mengisi alamat server sendiri."
+    ),
     "osrm_url": "Alamat server OSRM",
     "osrm_hint": "Kosongkan untuk memakai server demo publik OSRM.",
     "language": "Bahasa petunjuk arah",
@@ -321,6 +325,8 @@ ID = {
     "seconds_suffix": " detik",
     "auto_clear_previous": "Ganti hasil sebelumnya saat menghitung lagi",
     "privacy_notice": "Koordinat titik Anda dikirim ke sumber rute yang dipilih.",
+    "data_notice": "Data jalan © kontributor {osm}. {fix}",
+    "fix_the_map": "Laporkan kesalahan peta",
     "reset_default": "Kembalikan bawaan",
 }
 
@@ -347,9 +353,11 @@ EN = {
     "engine_valhalla": "Valhalla server",
     "engine_osrm": "OSRM",
     "nusaroad_key_needed": "NusaRoad needs an API key. A Free account costs nothing. {link}",
-    "valhalla_server_needed": "No Valhalla server address is set. {link}",
     "hint_route_nusaroad": "Roads in Indonesia. Uses the quota of your API key.",
-    "hint_route_valhalla": "Uses the Valhalla server that you set in Settings.",
+    "hint_route_valhalla": (
+        "Roads of the whole world. The default address is the public Valhalla "
+        "server of FOSSGIS, for light use only."
+    ),
     "hint_route_osrm": (
         "Roads of the whole world. The default address is the public OSRM demo "
         "server, for light use only."
@@ -484,7 +492,6 @@ EN = {
         "This API key works only for some websites. For QGIS, create a key with "
         "“Allowed domains” empty."
     ),
-    "error_no_server": "No Valhalla server address is set.",
     "error_plan": (
         "The plan of your API key does not include this feature. Map matching and "
         "the fastest order of stops need the Custom API plan."
@@ -633,7 +640,10 @@ EN = {
         "locked. Enter the QGIS master password, then try again."
     ),
     "valhalla_url": "Valhalla server address",
-    "valhalla_hint": "Your own Valhalla server. All plugin features work with it.",
+    "valhalla_hint": (
+        "Leave this empty to use the public Valhalla server of FOSSGIS, for light "
+        "use only. You can also enter the address of your own server."
+    ),
     "osrm_url": "OSRM server address",
     "osrm_hint": "Leave this empty to use the public OSRM demo server.",
     "language": "Language of directions",
@@ -644,5 +654,7 @@ EN = {
     "seconds_suffix": " s",
     "auto_clear_previous": "Replace the previous result when you compute again",
     "privacy_notice": "The coordinates of your points go to the route source that you choose.",
+    "data_notice": "Road data © {osm} contributors. {fix}",
+    "fix_the_map": "Report a map error",
     "reset_default": "Restore defaults",
 }

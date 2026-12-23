@@ -5,7 +5,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..core import auth
-from ..core.settings import PluginSettings
+from ..core.settings import DEFAULT_ENDPOINTS, PluginSettings
 from ..i18n import tr
 from .theme import apply_theme
 from .widgets import Note, PillGroup, button, engine_items, label, link, scroll_page, section
@@ -46,8 +46,15 @@ class SettingsDialog(QDialog):
         key_hint.setOpenExternalLinks(True)
 
         self.valhalla_edit = QLineEdit()
-        self.valhalla_edit.setPlaceholderText("http://localhost:8002")
+        self.valhalla_edit.setPlaceholderText(DEFAULT_ENDPOINTS["valhalla"])
         self.osrm_edit = QLineEdit()
+        self.osrm_edit.setPlaceholderText(DEFAULT_ENDPOINTS["osrm"])
+        data_hint = label(tr(
+            "data_notice",
+            osm=link("https://www.openstreetmap.org/copyright", "OpenStreetMap"),
+            fix=link("https://www.openstreetmap.org/fixthemap", tr("fix_the_map")),
+        ), "hint")
+        data_hint.setOpenExternalLinks(True)
 
         self._engine_pages = {
             "nusaroad": self._page(tr("key_label"), key_row, key_hint),
@@ -73,6 +80,7 @@ class SettingsDialog(QDialog):
             section(tr("timeout"), self.timeout_spin),
             section(tr("result_label"), self.auto_clear_check),
             label(tr("privacy_notice"), "hint"),
+            data_hint,
         ), 1)
 
         self.status = Note()

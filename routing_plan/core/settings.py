@@ -1,7 +1,8 @@
 PREFIX = "routing_plan/"
 DEFAULT_ENDPOINT_NUSAROAD = "https://routing-api.dhanypedia.com/v1"
-# No public default: the user enters the address of their own server.
-DEFAULT_ENDPOINT_VALHALLA = ""
+# Public servers for light use. The Valhalla server is run by FOSSGIS:
+# https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
+DEFAULT_ENDPOINT_VALHALLA = "https://valhalla1.openstreetmap.de"
 DEFAULT_ENDPOINT_OSRM = "https://router.project-osrm.org"
 DEFAULT_ENDPOINTS = {
     "nusaroad": DEFAULT_ENDPOINT_NUSAROAD,
@@ -40,8 +41,6 @@ class PluginSettings:
                 s.setValue(_s("engine"), "valhalla")
             return
         s.remove(_s("endpoint_valhalla"))
-        if s.value(_s("engine"), "") == "valhalla":
-            s.setValue(_s("engine"), DEFAULT_ENGINE)
 
     @staticmethod
     def get_nusaroad_authcfg():
@@ -78,7 +77,13 @@ class PluginSettings:
 
     @staticmethod
     def set_endpoint_for(engine, url):
-        _settings().setValue(_s(f"endpoint_{engine}"), url.rstrip("/"))
+        """Save the address of ``engine``. A default address is not saved, so
+        that a later version can change the default."""
+        url = url.rstrip("/")
+        if url in ("", DEFAULT_ENDPOINTS[engine]):
+            _settings().remove(_s(f"endpoint_{engine}"))
+        else:
+            _settings().setValue(_s(f"endpoint_{engine}"), url)
 
     @staticmethod
     def get_osrm_warning_shown():
