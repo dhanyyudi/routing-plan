@@ -27,8 +27,8 @@ server=False
 # Without this line the maximum is 3.99, and QGIS 4 refuses the plugin
 qgisMaximumVersion=4.99
 
-[changelog]
-0.3.0 =
+# Keep the changelog in [general]. plugins.qgis.org reads no other section.
+changelog=0.3.0
     - The plugin now also works in QGIS 3.44 LTR, not only in QGIS 4.
     - Add NusaRoad as a route source for Indonesia, with vehicle profiles
       such as van and light truck 4 t. Without an API key it runs in demo
@@ -53,6 +53,7 @@ qgisMaximumVersion=4.99
     - Fix: Indonesian directions contained English words. Now the server
       writes them, if it can.
     - Fix: an old error message stayed on the map after a new route.
+    - Fix: errors of OSRM routes showed a technical code, not the cause.
     - Fix: the map now shows the full route, not only the stops.
     - Fix: isochrones lost the holes in areas and had contour value 0.
     - Fix: the lengths of matched road segments were 1000 times too small.
@@ -62,7 +63,7 @@ qgisMaximumVersion=4.99
     - Expansion uses the points that you choose, not fixed points in Jakarta.
     - Removed: alternates, custom contour colours, and time and distance
       contours in one request.
-0.2.1 =
+  0.2.1
     - Fix: replace urllib.request.urlopen in OSRMClient with QGIS's
       QgsBlockingNetworkRequest (same transport ValhallaClient uses).
       Bandit B310 was blocking v0.2.0 on plugins.qgis.org;
@@ -72,7 +73,7 @@ qgisMaximumVersion=4.99
       scanner (route_renderer, main_dialog, smoke test). Bounding-box
       checks use lat_ok / lon_ok intermediates so a single-line ``and``
       satisfies both W503 and W504 simultaneously.
-0.2.0 =
+  0.2.0
     - Add OSRM as an alternative routing engine (global coverage; car/bike/foot)
     - Add Valhalla Isochrones dialog (reachability polygons)
     - Add OD Matrix dialog (Valhalla sources_to_targets, OSRM /table)
@@ -82,17 +83,17 @@ qgisMaximumVersion=4.99
     - Add Snap to Road / Locate utility (Valhalla /locate, OSRM /nearest)
     - Per-engine endpoint configuration in Settings
     - Refreshed README and metadata description for the dual-engine feature set
-0.1.3 =
+  0.1.3
     - Code quality: collapse aligned dict literals in maneuver_formatter (E241)
     - No functional changes
-0.1.2 =
+  0.1.2
     - Code quality: clean up 100 flake8 warnings flagged by plugin scanner
       (unused imports, f-string fixes, ambiguous variable names)
     - No functional changes
-0.1.1 =
+  0.1.1
     - Fix: PNG icon for QGIS plugin repository compatibility
     - Add: Buy me a coffee donation link
-0.1.0 =
+  0.1.0
     - Initial release
     - Load waypoints from CSV, Excel, GeoJSON, KML, and QGIS layers
     - Route computation via Valhalla API (auto, truck, bus, taxi, motorcycle, bicycle, pedestrian)

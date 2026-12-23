@@ -78,6 +78,19 @@ class TestRouteTask:
         assert task.response == mock_response
         mock_client.route.assert_called_once()
 
+    def test_run_keeps_the_kind_of_an_osrm_error(self):
+        from routing_plan.core.osrm_client import OSRMError
+        from routing_plan.core.route_task import RouteTask
+
+        mock_client = MagicMock()
+        err = OSRMError("no_route", "NoRoute", "Impossible route between points")
+        mock_client.route.side_effect = err
+
+        task = RouteTask("Test", mock_client, ["wp1", "wp2"])
+
+        assert task.run() is False
+        assert task.error is err
+
     def test_run_valhalla_error_sets_error_and_returns_false(self):
         from routing_plan.core.route_task import RouteTask
 

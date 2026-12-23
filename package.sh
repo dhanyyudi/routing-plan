@@ -40,7 +40,7 @@ cat > plugins.xml << XMLEOF
   <plugin name="Routing Plan" version="$VERSION">
     <description><![CDATA[
 Routes, isochrones, OD matrix, map matching and elevation profiles.
-Uses NusaRoad for Indonesia, OSRM for the whole world, or your own Valhalla server.
+Uses NusaRoad for Indonesia, or Valhalla and OSRM for the whole world.
     ]]></description>
     <about><![CDATA[
 Load points from CSV/XLSX/GeoJSON/KML, compute routes with turn-by-turn
