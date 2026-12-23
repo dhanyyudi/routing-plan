@@ -118,22 +118,25 @@ def format_distance(meters):
     return f"{formatted} km"
 
 
-def format_duration(seconds):
+def format_duration(seconds, lang="id"):
     if seconds is None or seconds < 0:
         return ""
+    second, minute, hour, hour_short = (
+        ("s", "min", "h", "h") if lang == "en" else ("detik", "menit", "jam", "j")
+    )
     if seconds < 60:
-        return f"{int(seconds)} detik"
+        return f"{int(seconds)} {second}"
     if seconds < 3600:
         minutes = int(seconds // 60)
-        return f"{minutes} menit"
+        return f"{minutes} {minute}"
     hours = seconds // 3600
     minutes = int((seconds % 3600) // 60)
     if minutes == 0:
-        return f"{int(hours)} jam"
-    return f"{int(hours)} j {minutes} m"
+        return f"{int(hours)} {hour}"
+    return f"{int(hours)} {hour_short} {minutes} m"
 
 
-def format_total_summary(response):
+def format_total_summary(response, lang="id"):
     summary = response.get("trip", {}).get("summary", {})
     units = response.get("trip", {}).get("units", "kilometers")
     length = summary.get("length", 0)
@@ -144,7 +147,7 @@ def format_total_summary(response):
         length_m = length * 1000
     return {
         "distance": format_distance(length_m),
-        "duration": format_duration(time_s),
+        "duration": format_duration(time_s, lang),
         "length_km": round(length, 2),
         "time_min": round(time_s / 60, 1),
     }

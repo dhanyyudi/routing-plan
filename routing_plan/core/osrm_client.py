@@ -21,6 +21,7 @@ from .osrm_normalize import (
     to_valhalla_trace,
     to_valhalla_locate,
 )
+from .valhalla_client import USER_AGENT, http_status
 
 # ── error classification ──────────────────────────────────────────
 
@@ -224,20 +225,24 @@ class OSRMClient:
             )
 
         request = QNetworkRequest(QUrl(url))
-        request.setRawHeader(b"User-Agent", b"RoutingPlanQGIS/0.2.0")
+        request.setRawHeader(b"User-Agent", USER_AGENT)
+        request.setTransferTimeout(self.timeout * 1000)
 
         blocking = QgsBlockingNetworkRequest()
         err_code = blocking.get(request)
-        if err_code != 0:
-            msg = blocking.errorMessage() or "network error"
+        reply = blocking.reply()
+        # OSRM answers "NoRoute" with HTTP 400, which QGIS also reports as an
+        # error code. Only a request without a status is a network error.
+        status = http_status(reply)
+        if not status:
+            # QGIS gives no message when the timeout stops the request.
+            msg = blocking.errorMessage() or f"no answer in {self.timeout} s"
             QgsMessageLog.logMessage(
                 f"OSRM network error: {msg}", "Routing Plan", Qgis.Critical,
             )
             raise OSRMError("network", err_code, msg)
 
-        reply = blocking.reply()
         raw = bytes(reply.content()).decode("utf-8", errors="replace")
-        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute) or 200
 
         try:
             data = json.loads(raw)

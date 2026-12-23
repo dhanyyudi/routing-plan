@@ -1,897 +1,481 @@
+"""Route window: points, vehicle and options for one route."""
+
+import json
+from dataclasses import replace
+
+from qgis.PyQt.QtCore import QDateTime
 from qgis.PyQt.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QTabWidget, QWidget,
-    QLabel, QPushButton, QTableWidget, QTableWidgetItem,
-    QComboBox, QFileDialog, QMessageBox, QCheckBox, QSpinBox,
-    QDoubleSpinBox, QGroupBox, QFormLayout, QHeaderView,
-    QAbstractItemView, QLineEdit,
+    QCheckBox, QComboBox, QDateTimeEdit, QDoubleSpinBox, QFileDialog,
+    QHBoxLayout, QMenu, QMessageBox,
 )
-from qgis.PyQt.QtCore import Qt
-from qgis.core import QgsProject, Qgis
 
-from ..core.engine import VALHALLA_COSTINGS, costings_for
+from ..core.engine import base_costing
 from ..core.settings import PluginSettings
+from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
+from .points import PointTable, points_from_file, points_from_layer
+from .widgets import (
+    FlowLayout, PillGroup, RoutingDialog, SegmentedTabs, button, form_rows,
+    group, label, link, mode_items, scroll_page, section,
+)
 
-COSTING_MODES = list(VALHALLA_COSTINGS)
+TIP_URL = "https://tiptap.gg/dhanypedia/tip"
+
+INDONESIA_BBOX = {
+    "lat_min": -11.5, "lat_max": 6.5,
+    "lon_min": 94.5, "lon_max": 141.5,
+}
+
+AVOID_KEYS = ("motorway", "toll", "ferry", "track", "living_street")
+
+# Lowest value of a preference spin box. It shows as "Default" and is not sent.
+UNSET = -0.1
 
 
-class MainDialog(QDialog):
+def in_indonesia(point):
+    lat_ok = INDONESIA_BBOX["lat_min"] <= point.lat <= INDONESIA_BBOX["lat_max"]
+    lon_ok = INDONESIA_BBOX["lon_min"] <= point.lon <= INDONESIA_BBOX["lon_max"]
+    return lat_ok and lon_ok
+
+
+def order_waypoints(points, start, end, roundtrip):
+    """Put the start point first and the end point last.
+
+    A round trip ends with a copy of the start point instead.
+    """
+    if roundtrip:
+        middle = [p for i, p in enumerate(points) if i != start]
+        return [points[start], *middle, replace(points[start])]
+    middle = [p for i, p in enumerate(points) if i not in (start, end)]
+    return [points[start], *middle, points[end]]
+
+
+def _spin(minimum, maximum, value, suffix="", decimals=1, step=1.0):
+    spin = QDoubleSpinBox()
+    spin.setRange(minimum, maximum)
+    spin.setDecimals(decimals)
+    spin.setSingleStep(step)
+    spin.setSuffix(suffix)
+    spin.setValue(value)
+    return spin
+
+
+def _size_spin(maximum, suffix, decimals=2):
+    spin = _spin(0.0, maximum, 0.0, suffix, decimals, 0.1)
+    spin.setSpecialValueText(tr("default_value"))
+    return spin
+
+
+def _preference_spin():
+    spin = _spin(UNSET, 1.0, UNSET, step=0.1)
+    spin.setSpecialValueText(tr("default_value"))
+    return spin
+
+
+class MainDialog(RoutingDialog):
+    feature = "route"
+    title_key = "route_title"
+
     def __init__(self, iface, core):
-        super().__init__(iface.mainWindow())
-        self.iface = iface
-        self.core = core
-        self.waypoints = []
+        super().__init__(iface, core)
+        self.setMinimumSize(520, 600)
+        self.resize(560, 720)
 
-        self.setWindowTitle("Routing Plan")
-        self.setMinimumSize(660, 540)
-        self._build_ui()
-        self._connect_signals()
+        reset_btn = button(tr("reset"), "quiet", tr("reset_tip"))
+        reset_btn.clicked.connect(self._reset)
+        self.add_action(reset_btn)
 
-    def _build_ui(self):
-        layout = QVBoxLayout(self)
-
-        # Engine selector row
-        engine_row = QHBoxLayout()
-        engine_row.addWidget(QLabel(tr("engine_label")))
-        self.engine_combo = QComboBox()
-        self.engine_combo.addItem(tr("engine_valhalla"), "valhalla")
-        self.engine_combo.addItem(tr("engine_osrm"), "osrm")
-        engine = PluginSettings.get_engine()
-        idx = self.engine_combo.findData(engine)
-        if idx >= 0:
-            self.engine_combo.setCurrentIndex(idx)
-        engine_row.addWidget(self.engine_combo)
-        engine_row.addStretch()
-        layout.addLayout(engine_row)
-
-        # Banner
-        self._banner_label = QLabel()
-        self._banner_label.setStyleSheet(
-            "background: #fff3cd; color: #856404; padding: 8px 12px; "
-            "border: 1px solid #ffc107; border-radius: 4px; font-size: 12px;"
+        preset_btn = button(tr("preset"), "quiet")
+        menu = QMenu(preset_btn)
+        menu.addAction(tr("preset_save")).triggered.connect(self._save_preset)
+        menu.addAction(tr("preset_load")).triggered.connect(self._load_preset)
+        # setMenu() would draw a second arrow over the text.
+        preset_btn.clicked.connect(
+            lambda: menu.popup(preset_btn.mapToGlobal(preset_btn.rect().topLeft()))
         )
-        self._banner_label.setWordWrap(True)
-        layout.addWidget(self._banner_label)
-        self._update_banner(PluginSettings.get_engine())
+        self.add_action(preset_btn)
 
-        # Tabs
-        self.tabs = QTabWidget()
-        self.tabs.addTab(self._build_waypoints_tab(), "Waypoints")
-        self.tabs.addTab(self._build_costing_tab(), "Costing")
-        self.tabs.addTab(self._build_departure_tab(), "Departure")
-        self.tabs.addTab(self._build_advanced_tab(), "Advanced")
-        layout.addWidget(self.tabs)
+        tip = label(link(TIP_URL, tr("tip_link")), "hint", wrap=False)
+        tip.setOpenExternalLinks(True)
+        self.add_action(tip)
 
-        # Bottom buttons
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
+        self.add_compute(tr("route_compute"), self._on_compute)
 
-        self.reset_btn = QPushButton("Reset")
-        self.reset_btn.setToolTip("Reset all parameters to default")
-        btn_layout.addWidget(self.reset_btn)
+        self.mode_group.set_value(PluginSettings.get_default_costing())
+        self._on_points_changed()
 
-        self.save_preset_btn = QPushButton("Save Preset…")
-        self.save_preset_btn.setToolTip("Save all settings to a JSON file")
-        btn_layout.addWidget(self.save_preset_btn)
+    # ── layout ──────────────────────────────────────────────────
 
-        self.load_preset_btn = QPushButton("Load Preset…")
-        self.load_preset_btn.setToolTip("Load settings from a JSON preset file")
-        btn_layout.addWidget(self.load_preset_btn)
+    def build_body(self):
+        tabs = SegmentedTabs()
+        tabs.add_page(tr("tab_points"), self._build_points_page())
+        tabs.add_page(tr("tab_vehicle"), self._build_vehicle_page())
+        tabs.add_page(tr("tab_options"), self._build_options_page())
+        self.tabs = tabs
+        return tabs
 
-        self.compute_btn = QPushButton("Compute Route")
-        self.compute_btn.setStyleSheet(
-            "QPushButton { background: #1a73e8; color: #fff; padding: 8px 24px; "
-            "border-radius: 4px; font-weight: bold; }"
-            "QPushButton:hover { background: #1557b0; }"
-        )
-        self.compute_btn.setDefault(True)
-        btn_layout.addWidget(self.compute_btn)
+    def _build_points_page(self):
+        add_row = FlowLayout()
+        for text, callback in (
+            (tr("add_from_map"), lambda: self.pick_on_map(self._add_point)),
+            (tr("add_from_file"), lambda: self._load(points_from_file)),
+            (tr("add_from_layer"), lambda: self._load(points_from_layer)),
+        ):
+            add_btn = button(text)
+            add_btn.clicked.connect(callback)
+            add_row.addWidget(add_btn)
 
-        self.close_btn = QPushButton("Close")
-        btn_layout.addWidget(self.close_btn)
+        self.table = PointTable(single_selection=True)
+        self.table.setMinimumHeight(190)
+        self.table.changed.connect(self._on_points_changed)
+        self.table.itemSelectionChanged.connect(self._update_row_buttons)
 
-        layout.addLayout(btn_layout)
+        row = QHBoxLayout()
+        row.setSpacing(4)
+        self.count_label = label("", "hint", wrap=False)
+        row.addWidget(self.count_label)
+        row.addStretch()
+        self.up_btn = button("↑", "quiet", tr("move_up"))
+        self.up_btn.clicked.connect(lambda: self.table.move_selected(-1))
+        self.down_btn = button("↓", "quiet", tr("move_down"))
+        self.down_btn.clicked.connect(lambda: self.table.move_selected(1))
+        self.remove_btn = button(tr("remove"), "quiet")
+        self.remove_btn.clicked.connect(self.table.remove_selected)
+        self.clear_btn = button(tr("clear_all"), "quiet")
+        self.clear_btn.clicked.connect(lambda: self.table.set_points([]))
+        for widget in (self.up_btn, self.down_btn, self.remove_btn, self.clear_btn):
+            row.addWidget(widget)
 
-        coffee = QLabel(
-            '<a href="https://tiptap.gg/dhanypedia/tip" '
-            'style="color: #1973f5; text-decoration: none;">☕ Buy me a coffee</a>'
-        )
-        coffee.setOpenExternalLinks(True)
-        coffee.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(coffee)
-
-    # ── Tab 1: Waypoints ──────────────────────────────────────────
-
-    def _build_waypoints_tab(self):
-        w = QWidget()
-        layout = QVBoxLayout(w)
-
-        # Top bar: load buttons
-        top = QHBoxLayout()
-
-        load_label = QLabel("Load waypoints from:")
-        top.addWidget(load_label)
-
-        self.load_csv_btn = QPushButton("CSV")
-        self.load_csv_btn.setToolTip("Load waypoints from CSV file (*.csv)")
-        top.addWidget(self.load_csv_btn)
-
-        self.load_xlsx_btn = QPushButton("XLSX")
-        self.load_xlsx_btn.setToolTip("Load waypoints from Excel file (*.xlsx)")
-        top.addWidget(self.load_xlsx_btn)
-
-        self.load_geojson_btn = QPushButton("GeoJSON")
-        self.load_geojson_btn.setToolTip("Load waypoints from GeoJSON file (*.geojson)")
-        top.addWidget(self.load_geojson_btn)
-
-        self.load_layer_btn = QPushButton("Layer")
-        self.load_layer_btn.setToolTip("Load waypoints from active QGIS layer")
-        top.addWidget(self.load_layer_btn)
-
-        top.addStretch()
-        layout.addLayout(top)
-
-        # Table
-        self.waypoint_table = QTableWidget(0, 4)
-        self.waypoint_table.setHorizontalHeaderLabels(["#", "Name", "Latitude", "Longitude"])
-        header = self.waypoint_table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        self.waypoint_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.waypoint_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.waypoint_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        layout.addWidget(self.waypoint_table)
-
-        # Bottom: clear + move + count
-        bottom = QHBoxLayout()
-        self.clear_btn = QPushButton("Clear All")
-        bottom.addWidget(self.clear_btn)
-        bottom.addSpacing(8)
-        self.move_up_btn = QPushButton("↑ Up")
-        self.move_up_btn.setToolTip("Move selected waypoint up 1 row")
-        self.move_up_btn.setEnabled(False)
-        bottom.addWidget(self.move_up_btn)
-        self.move_down_btn = QPushButton("↓ Down")
-        self.move_down_btn.setToolTip("Move selected waypoint down 1 row")
-        self.move_down_btn.setEnabled(False)
-        bottom.addWidget(self.move_down_btn)
-        bottom.addStretch()
-        self.count_label = QLabel("0 waypoints")
-        bottom.addWidget(self.count_label)
-        layout.addLayout(bottom)
-
-        return w
-
-    # ── Tab 2: Costing ────────────────────────────────────────────
-
-    def _build_costing_tab(self):
-        w = QWidget()
-        layout = QVBoxLayout(w)
-
-        form = QFormLayout()
-        self.costing_combo = QComboBox()
-        for val, label in COSTING_MODES:
-            self.costing_combo.addItem(label, val)
-        form.addRow("Costing mode:", self.costing_combo)
-
-        self.optimized_check = QCheckBox("Optimize waypoint order (TSP)")
-        self.optimized_check.setToolTip(
-            "When checked, Valhalla will find the most efficient waypoint order"
-        )
-        form.addRow("", self.optimized_check)
-
-        layout.addLayout(form)
-
-        # Start / End selector + roundtrip
-        routing_group = QGroupBox("Routing Order")
-        rlayout = QFormLayout(routing_group)
         self.start_combo = QComboBox()
-        self.start_combo.setToolTip("Select starting waypoint. Default: #1")
-        rlayout.addRow("Start from:", self.start_combo)
         self.end_combo = QComboBox()
-        self.end_combo.setToolTip("Select ending waypoint. Default: last")
-        rlayout.addRow("End at:", self.end_combo)
+        self.roundtrip_check = QCheckBox(tr("roundtrip"))
+        self.roundtrip_check.toggled.connect(lambda on: self.end_combo.setEnabled(not on))
+        self.optimized_check = QCheckBox(tr("optimize_order"))
+        self.optimize_note = label(tr("optimize_nusaroad"), "hint")
 
-        self.roundtrip_check = QCheckBox("Roundtrip (return to start)")
-        self.roundtrip_check.setToolTip(
-            "Circular route that returns to the first waypoint. "
-            "Useful for delivery tours or scenic loops."
+        return scroll_page(
+            section(tr("points_label"), add_row, self.table, row),
+            section(
+                tr("order_label"),
+                form_rows((tr("start_from"), self.start_combo), (tr("end_at"), self.end_combo)),
+                self.roundtrip_check, self.optimized_check, self.optimize_note,
+            ),
         )
-        rlayout.addRow("", self.roundtrip_check)
 
-        self.roundtrip_check.toggled.connect(self._on_roundtrip_toggled)
-        layout.addWidget(routing_group)
+    def _build_vehicle_page(self):
+        self.truck_height = _size_spin(10.0, " m")
+        self.truck_width = _size_spin(10.0, " m")
+        self.truck_length = _size_spin(30.0, " m")
+        self.truck_weight = _size_spin(100.0, " t", decimals=1)
+        self._truck_group = group(tr("vehicle_size"), form_rows(
+            (tr("height"), self.truck_height), (tr("width"), self.truck_width),
+            (tr("length"), self.truck_length), (tr("weight"), self.truck_weight),
+        ))
 
-        # Per-mode vehicle parameters
-        self._vehicle_group = QGroupBox("Vehicle Parameters")
-        vlayout = QVBoxLayout(self._vehicle_group)
+        self.bike_type = PillGroup([
+            (kind, tr(f"bike_{kind.lower()}")) for kind in ("Road", "Hybrid", "Cross", "Mountain")
+        ])
+        self.bike_speed = _spin(5.0, 50.0, 25.0, " km/h")
+        self._bike_group = group(
+            tr("bike_label"), self.bike_type, form_rows((tr("speed"), self.bike_speed)),
+        )
 
-        # Truck parameters
-        truck_w = QWidget()
-        tform = QFormLayout(truck_w)
-        self.truck_height = QDoubleSpinBox()
-        self.truck_height.setRange(0.0, 10.0)
-        self.truck_height.setDecimals(2)
-        self.truck_height.setSuffix(" m")
-        self.truck_height.setValue(0.0)
-        tform.addRow("Height:", self.truck_height)
-        self.truck_width = QDoubleSpinBox()
-        self.truck_width.setRange(0.0, 10.0)
-        self.truck_width.setDecimals(2)
-        self.truck_width.setSuffix(" m")
-        self.truck_width.setValue(0.0)
-        tform.addRow("Width:", self.truck_width)
-        self.truck_length = QDoubleSpinBox()
-        self.truck_length.setRange(0.0, 30.0)
-        self.truck_length.setDecimals(2)
-        self.truck_length.setSuffix(" m")
-        self.truck_length.setValue(0.0)
-        tform.addRow("Length:", self.truck_length)
-        self.truck_weight = QDoubleSpinBox()
-        self.truck_weight.setRange(0.0, 100.0)
-        self.truck_weight.setDecimals(1)
-        self.truck_weight.setSuffix(" ton")
-        self.truck_weight.setValue(0.0)
-        tform.addRow("Weight:", self.truck_weight)
-        truck_w.hide()
-        self._truck_widget = truck_w
+        self.walk_speed = _spin(1.0, 15.0, 5.1, " km/h")
+        self._walk_group = group(tr("walk_label"), form_rows((tr("speed"), self.walk_speed)))
 
-        # Bicycle parameters
-        bike_w = QWidget()
-        bform = QFormLayout(bike_w)
-        self.bike_type = QComboBox()
-        self.bike_type.addItems(["Road", "Mountain", "Cross", "Hybrid"])
-        bform.addRow("Bike type:", self.bike_type)
-        self.bike_speed = QDoubleSpinBox()
-        self.bike_speed.setRange(5.0, 50.0)
-        self.bike_speed.setValue(25.0)
-        self.bike_speed.setSuffix(" km/h")
-        bform.addRow("Cycling speed:", self.bike_speed)
-        bike_w.hide()
-        self._bike_widget = bike_w
+        self.shortest = QCheckBox(tr("shortest"))
+        self.use_living_streets = _preference_spin()
+        self.use_tracks = _preference_spin()
+        self._preference_group = group(
+            tr("preference_label"), self.shortest,
+            form_rows(
+                (tr("use_living_streets"), self.use_living_streets),
+                (tr("use_tracks"), self.use_tracks),
+            ),
+            label(tr("preference_hint"), "hint"),
+        )
 
-        # Pedestrian parameters
-        ped_w = QWidget()
-        pform = QFormLayout(ped_w)
-        self.walk_speed = QDoubleSpinBox()
-        self.walk_speed.setRange(1.0, 15.0)
-        self.walk_speed.setValue(5.1)
-        self.walk_speed.setSuffix(" km/h")
-        pform.addRow("Walking speed:", self.walk_speed)
-        ped_w.hide()
-        self._ped_widget = ped_w
+        self._mode_hint = label("", "hint")
+        self.mode_group.changed.connect(lambda _: self._on_mode_changed())
+        return scroll_page(
+            section(tr("vehicle_label"), self.mode_group, self._mode_hint),
+            self._truck_group, self._bike_group, self._walk_group, self._preference_group,
+        )
 
-        # Living streets + tracks + shortest (all vehicle modes)
-        all_w = QWidget()
-        aform = QFormLayout(all_w)
-        self.use_living_streets = QDoubleSpinBox()
-        self.use_living_streets.setRange(0.0, 1.0)
-        self.use_living_streets.setDecimals(1)
-        self.use_living_streets.setSingleStep(0.1)
-        self.use_living_streets.setValue(0.5)
-        aform.addRow("Use living streets:", self.use_living_streets)
-        self.use_tracks = QDoubleSpinBox()
-        self.use_tracks.setRange(0.0, 1.0)
-        self.use_tracks.setDecimals(1)
-        self.use_tracks.setSingleStep(0.1)
-        self.use_tracks.setValue(0.5)
-        aform.addRow("Use tracks:", self.use_tracks)
-        self.shortest = QCheckBox("Shortest path (not fastest)")
-        aform.addRow("", self.shortest)
-        all_w.hide()
-        self._all_vehicle_widget = all_w
+    def _build_options_page(self):
+        self._avoid_checks = {key: QCheckBox(tr(f"avoid_{key}")) for key in AVOID_KEYS}
+        self._avoid_group = group(tr("avoid_label"), *self._avoid_checks.values())
 
-        vlayout.addWidget(truck_w)
-        vlayout.addWidget(bike_w)
-        vlayout.addWidget(ped_w)
-        vlayout.addWidget(all_w)
-        layout.addWidget(self._vehicle_group)
-
-        self.costing_combo.currentIndexChanged.connect(self._on_costing_changed)
-        self._on_costing_changed(0)
-        self.engine_combo.currentIndexChanged.connect(self._on_engine_changed)
-
-        # Avoid / Restrictions
-        avoid_group = QGroupBox("Avoid")
-        avoid_layout = QVBoxLayout(avoid_group)
-
-        self._avoid_checkboxes = {}
-        _avoidable = [
-            ("motorway", "Motorway / freeway"),
-            ("trunk", "Trunk / national road"),
-            ("toll", "Toll road (toll=yes)"),
-            ("ferry", "Ferry"),
-            ("track", "Track / unpaved road"),
-            ("living_street", "Living street"),
-        ]
-        for key, label in _avoidable:
-            cb = QCheckBox(label)
-            cb.setToolTip(f"OSM highway={key}" if key not in ("toll", "ferry") else f"OSM {key}=yes")
-            self._avoid_checkboxes[key] = cb
-            avoid_layout.addWidget(cb)
-
-        layout.addWidget(avoid_group)
-
-        layout.addStretch()
-        return w
-
-    def _on_costing_changed(self, index):
-        mode = self.costing_combo.itemData(index)
-        self._truck_widget.setVisible(mode == "truck")
-        self._bike_widget.setVisible(mode == "bicycle")
-        self._ped_widget.setVisible(mode == "pedestrian")
-        self._all_vehicle_widget.setVisible(mode not in ("bicycle", "pedestrian"))
-
-    def _on_engine_changed(self, index):
-        """Repopulate costing combo when engine changes."""
-        engine = self.engine_combo.currentData() or "valhalla"
-        PluginSettings.set_engine(engine)
-        self.core._rebuild_client()
-
-        # Repopulate costing combo
-        self.costing_combo.blockSignals(True)
-        self.costing_combo.clear()
-        profiles = costings_for(engine)
-        for val, label in profiles:
-            self.costing_combo.addItem(label, val)
-        self.costing_combo.blockSignals(False)
-
-        # OSRM first-time warning
-        if engine == "osrm" and not PluginSettings.get_osrm_warning_shown():
-            QMessageBox.information(
-                self, tr("osrm_demo_warning_title"), tr("osrm_demo_warning_body"),
-            )
-            PluginSettings.set_osrm_warning_shown(True)
-
-        self._update_banner(engine)
-
-    def _on_date_type_changed(self, index):
-        data = self.date_type_combo.currentData()
-        visible = data in (1, 2, 3)
-        self.date_time_edit.setVisible(visible)
-        if hasattr(self, "_date_time_label") and self._date_time_label:
-            self._date_time_label.setVisible(visible)
-
-    # ── Tab 3: Departure ─────────────────────────────────────────
-
-    def _build_departure_tab(self):
-        w = QWidget()
-        layout = QVBoxLayout(w)
-
-        form = QFormLayout()
-
-        from qgis.PyQt.QtCore import QDateTime
-        from qgis.PyQt.QtWidgets import QDateTimeEdit
-
-        self.date_type_combo = QComboBox()
-        self.date_type_combo.addItem("Now (no time constraint)", 0)
-        self.date_type_combo.addItem("Depart at…", 1)
-        self.date_type_combo.addItem("Arrive by…", 2)
-        self.date_type_combo.addItem("Invariant (time-independent)", 3)
-        form.addRow("Date/time type:", self.date_type_combo)
-
+        self.date_group = PillGroup([
+            (0, tr("time_now")), (1, tr("time_depart")), (2, tr("time_arrive")),
+        ])
         self.date_time_edit = QDateTimeEdit()
-        self.date_time_edit.setDateTime(QDateTime.currentDateTime().addSecs(3600))
         self.date_time_edit.setCalendarPopup(True)
         self.date_time_edit.setDisplayFormat("yyyy-MM-dd HH:mm")
-        self.date_time_edit.setMinimumDateTime(QDateTime.currentDateTime().addSecs(-86400 * 365))
-        self.date_time_edit.setVisible(False)
-        self._date_time_label = QLabel("Date/time:")
-        form.addRow(self._date_time_label, self.date_time_edit)
-        self._date_time_label.setVisible(False)
+        self.date_time_edit.setDateTime(QDateTime.currentDateTime().addSecs(3600))
+        self.date_time_edit.hide()
+        self.date_group.changed.connect(lambda kind: self.date_time_edit.setVisible(kind != 0))
+        self._time_group = group(tr("time_label"), self.date_group, self.date_time_edit)
 
-        self.alternates_spin = QSpinBox()
-        self.alternates_spin.setRange(0, 3)
-        self.alternates_spin.setToolTip("Number of alternate routes (0-3)")
-        form.addRow("Alternates:", self.alternates_spin)
+        self.lang_group = PillGroup([("id", "Bahasa Indonesia"), ("en", "English")])
+        self.lang_group.set_value(PluginSettings.get_language())
+        self.units_group = PillGroup([
+            ("kilometers", tr("units_km")), ("miles", tr("units_miles")),
+        ])
+        self.units_group.set_value(PluginSettings.get_units())
 
-        layout.addLayout(form)
-
-        self.units_combo = QComboBox()
-        self.units_combo.addItem("Kilometers", "kilometers")
-        self.units_combo.addItem("Miles", "miles")
-        form.addRow("Units:", self.units_combo)
-
-        self.lang_combo = QComboBox()
-        self.lang_combo.addItem("English", "en")
-        self.lang_combo.addItem("Bahasa Indonesia", "id")
-        from ..core.settings import PluginSettings
-        lang = PluginSettings.get_language()
-        idx = self.lang_combo.findData(lang)
-        if idx >= 0:
-            self.lang_combo.setCurrentIndex(idx)
-        form.addRow("Instruction language:", self.lang_combo)
-
-        layout.addStretch()
-        return w
-
-    # ── Tab 4: Advanced ──────────────────────────────────────────
-
-    def _build_advanced_tab(self):
-        w = QWidget()
-        layout = QVBoxLayout(w)
-
-        form = QFormLayout()
-
-        self.endpoint_edit = QLineEdit()
-        self.endpoint_edit.setText(self.core.client.endpoint)
-        form.addRow("Endpoint URL:", self.endpoint_edit)
-
-        self.timeout_spin = QSpinBox()
-        self.timeout_spin.setRange(5, 300)
-        self.timeout_spin.setValue(60)
-        self.timeout_spin.setSuffix(" sec")
-        form.addRow("Timeout:", self.timeout_spin)
-
-        self.debug_raw_check = QCheckBox(
-            "Show response JSON in dialog after compute"
+        return scroll_page(
+            self._avoid_group, self._time_group,
+            section(tr("language"), self.lang_group),
+            section(tr("units"), self.units_group),
         )
-        form.addRow("", self.debug_raw_check)
 
-        self.debug_log_check = QCheckBox(
-            "Log raw payload to QGIS log"
+    # ── state ───────────────────────────────────────────────────
+
+    def engine_hint(self, engine):
+        return tr(f"hint_route_{engine}")
+
+    def on_engine_changed(self):
+        engine = self.engine()
+        PluginSettings.set_engine(engine)
+        super().on_engine_changed()
+        # The OSRM client sends none of these options.
+        self._avoid_group.setVisible(engine != "osrm")
+        self._time_group.setVisible(engine != "osrm")
+        self.optimize_note.setVisible(engine == "nusaroad")
+        self._on_mode_changed()
+
+    def _on_mode_changed(self):
+        engine, mode = self.engine(), self.mode_group.value()
+        base = base_costing(engine, mode)
+        has_options = engine != "osrm"
+        # Van and light truck have a fixed size in NusaRoad.
+        self._truck_group.setVisible(has_options and mode == "truck")
+        self._bike_group.setVisible(has_options and base == "bicycle")
+        self._walk_group.setVisible(has_options and base == "pedestrian")
+        self._preference_group.setVisible(
+            has_options and base not in ("bicycle", "pedestrian")
         )
-        form.addRow("", self.debug_log_check)
+        fixed_size = mode in ("van", "light-truck-4t")
+        self._mode_hint.setText(tr(f"size_{mode}") if fixed_size else "")
+        self._mode_hint.setVisible(fixed_size)
 
-        layout.addLayout(form)
-
-        info = QLabel(
-            "↗ Endpoint and timeout can also be changed via Settings…"
+    def _on_points_changed(self):
+        points = self.table.points
+        enough = len(points) >= 2
+        self.count_label.setText(
+            tr("point_count", n=len(points)) if enough else tr("need_two_points")
         )
-        info.setStyleSheet("color: #5f6368; font-size: 11px;")
-        info.setWordWrap(True)
-        layout.addWidget(info)
-        layout.addStretch()
-        return w
+        self._refresh_order_combos()
+        self._update_row_buttons()
+        invalid = self.table.invalid_rows()
+        if invalid:
+            self.show_problem(tr("invalid_points", rows=", ".join(str(r + 1) for r in invalid)))
+        else:
+            self.status.show_message("")
+        self.compute_btn.setEnabled(enough and not invalid)
 
-    # ── Tab: Options (LEGACY — content moved to Departure + Advanced) ──
+    def _refresh_order_combos(self):
+        points = self.table.points
+        count = len(points)
+        grew = count > self.end_combo.count()
+        for combo, fallback in ((self.start_combo, 0), (self.end_combo, count - 1)):
+            previous = combo.currentData()
+            combo.clear()
+            for i, point in enumerate(points):
+                combo.addItem(f"{i + 1}. {point.name or tr('unnamed_point')}", i)
+            keep = previous is not None and previous < count
+            if combo is self.end_combo and grew:
+                # A new last point becomes the end of the route.
+                keep = False
+            combo.setCurrentIndex(previous if keep else fallback)
 
-    def _build_options_tab(self):
-        pass
+    def _update_row_buttons(self):
+        rows = self.table.selected_rows()
+        self.up_btn.setEnabled(bool(rows) and rows[0] > 0)
+        self.down_btn.setEnabled(bool(rows) and rows[0] < self.table.rowCount() - 1)
+        self.remove_btn.setEnabled(bool(rows))
+        self.clear_btn.setEnabled(self.table.rowCount() > 0)
 
-    # ── Signals ───────────────────────────────────────────────────
+    def _add_point(self, lat, lon):
+        self.table.set_points([*self.table.points, Waypoint(lat=lat, lon=lon)])
 
-    def _connect_signals(self):
-        self.load_csv_btn.clicked.connect(lambda: self._load_file("CSV (*.csv)"))
-        self.load_xlsx_btn.clicked.connect(lambda: self._load_file("Excel (*.xlsx)"))
-        self.load_geojson_btn.clicked.connect(lambda: self._load_file("GeoJSON (*.geojson)"))
-        self.load_layer_btn.clicked.connect(self._load_from_layer)
-        self.clear_btn.clicked.connect(self._clear_waypoints)
-        self.compute_btn.clicked.connect(self._on_compute)
-        self.close_btn.clicked.connect(self.reject)
-        self.reset_btn.clicked.connect(self._reset)
-        self.save_preset_btn.clicked.connect(self._save_preset)
-        self.load_preset_btn.clicked.connect(self._load_preset)
-        self.date_type_combo.currentIndexChanged.connect(self._on_date_type_changed)
-        self.move_up_btn.clicked.connect(lambda: self._move_waypoint(-1))
-        self.move_down_btn.clicked.connect(lambda: self._move_waypoint(+1))
-        self.waypoint_table.itemSelectionChanged.connect(self._update_move_buttons_state)
+    def _load(self, source):
+        try:
+            points = source(self)
+        except Exception as e:
+            self.show_problem(tr("load_failed", error=e))
+            return
+        if points is not None:
+            self.table.set_points(points)
 
-    def _update_banner(self, engine):
-        """Update the coverage banner based on engine."""
+    # ── compute ─────────────────────────────────────────────────
+
+    def _costing_options(self):
+        """Valhalla ``costing_options`` for the choices in the window."""
+        engine, mode = self.engine(), self.mode_group.value()
         if engine == "osrm":
-            self._banner_label.setText(
-                "OSRM provides global coverage (car/bike/foot). "
-                "Waypoint coordinates will be sent to the OSRM server for routing."
-            )
-        else:
-            self._banner_label.setText(
-                "Coverage area: Indonesia. "
-                "Waypoint coordinates will be sent to the Valhalla server for routing."
-            )
+            return None
+        base = base_costing(engine, mode)
+        options = {}
 
-    def _load_file(self, file_filter):
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Load waypoints", "", file_filter,
-        )
-        if not path:
-            return
+        if mode == "truck":
+            for key, spin in (
+                ("height", self.truck_height), ("width", self.truck_width),
+                ("length", self.truck_length), ("weight", self.truck_weight),
+            ):
+                if spin.value() > 0:
+                    options[key] = spin.value()
+        elif base == "bicycle":
+            options["bicycle_type"] = self.bike_type.value()
+            options["cycling_speed"] = self.bike_speed.value()
+        elif base == "pedestrian":
+            options["walking_speed"] = self.walk_speed.value()
 
-        try:
-            from ..core.waypoint_loader import (
-                load_csv, load_xlsx, load_geojson,
-            )
-            ext = path.lower()
-            if ext.endswith(".csv"):
-                wps = load_csv(path)
-            elif ext.endswith(".xlsx"):
-                wps = load_xlsx(path)
-            elif ext.endswith(".geojson"):
-                wps = load_geojson(path)
-            else:
-                QMessageBox.warning(self, "Error", f"Unsupported format: {path}")
-                return
+        if base not in ("bicycle", "pedestrian"):
+            if self.shortest.isChecked():
+                options["shortest"] = True
+            if self.use_living_streets.value() >= 0:
+                options["use_living_streets"] = round(self.use_living_streets.value(), 1)
+            if self.use_tracks.value() >= 0:
+                options["use_tracks"] = round(self.use_tracks.value(), 1)
 
-            self._set_waypoints(wps)
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to load file:\n{e}")
+        # "Avoid" wins over a preference for the same kind of road.
+        for key, option in (
+            ("motorway", "use_highways"), ("toll", "use_tolls"), ("ferry", "use_ferry"),
+            ("track", "use_tracks"), ("living_street", "use_living_streets"),
+        ):
+            if self._avoid_checks[key].isChecked():
+                options[option] = 0.0
+        return {base: options} if options else None
 
-    def _load_from_layer(self):
-        layers = QgsProject.instance().mapLayers().values()
-        vector_layers = [
-            lyr for lyr in layers
-            if lyr.type() == Qgis.LayerType.Vector
+    def _confirm_outside_indonesia(self, points):
+        """NusaRoad covers Indonesia only. Ask before sending other points."""
+        outside = [
+            f"{i + 1}. {p.name or tr('unnamed_point')}"
+            for i, p in enumerate(points) if not in_indonesia(p)
         ]
-        if not vector_layers:
-            QMessageBox.information(
-                self, "Info",
-                "No active vector layer in project.\n"
-                "Add a point layer (CSV, GeoJSON, etc.) first."
-            )
-            return
-
-        items = [lyr.name() for lyr in vector_layers]
-        from qgis.PyQt.QtWidgets import QInputDialog
-        name, ok = QInputDialog.getItem(
-            self, "Select Layer", "Layer:", items, 0, False,
+        if not outside:
+            return True
+        listing = "\n".join(outside[:10])
+        if len(outside) > 10:
+            listing += "\n" + tr("and_more", n=len(outside) - 10)
+        reply = QMessageBox.question(
+            self, tr("outside_title"), tr("outside_body", points=listing),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
         )
-        if not ok:
-            return
-
-        layer = vector_layers[items.index(name)]
-        try:
-            from ..core.waypoint_loader import load_from_layer
-            wps = load_from_layer(layer)
-            self._set_waypoints(wps)
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to load layer:\n{e}")
-
-    def _set_waypoints(self, waypoints):
-        from qgis.PyQt.QtGui import QBrush, QColor
-        INVALID_BG = QBrush(QColor("#fce8e6"))
-
-        self.waypoints = waypoints
-        self.waypoint_table.setRowCount(len(waypoints))
-        invalid_rows = []
-
-        for i, wp in enumerate(waypoints):
-            errors = wp.validate()
-            is_invalid = bool(errors)
-            if is_invalid:
-                invalid_rows.append((i + 1, errors))
-
-            items = [
-                QTableWidgetItem(str(i + 1)),
-                QTableWidgetItem(wp.name or ""),
-                QTableWidgetItem(str(wp.lat)),
-                QTableWidgetItem(str(wp.lon)),
-            ]
-            for col, item in enumerate(items):
-                if is_invalid:
-                    item.setBackground(INVALID_BG)
-                    item.setToolTip("\n".join(errors))
-                self.waypoint_table.setItem(i, col, item)
-
-        self.count_label.setText(f"{len(waypoints)} waypoints")
-        self._update_compute_button_state(invalid_rows)
-        self._refresh_start_end_combos()
-
-    def _refresh_start_end_combos(self):
-        prev_start = self.start_combo.currentData() if self.start_combo.count() else None
-        prev_end = self.end_combo.currentData() if self.end_combo.count() else None
-        self.start_combo.blockSignals(True)
-        self.end_combo.blockSignals(True)
-        self.start_combo.clear()
-        self.end_combo.clear()
-        for i, wp in enumerate(self.waypoints):
-            label = f"#{i + 1} — {wp.name or '(no name)'}"
-            self.start_combo.addItem(label, i)
-            self.end_combo.addItem(label, i)
-        if self.waypoints:
-            si = prev_start if prev_start is not None and prev_start < len(self.waypoints) else 0
-            ei = prev_end if prev_end is not None and prev_end < len(self.waypoints) else len(self.waypoints) - 1
-            self.start_combo.setCurrentIndex(si)
-            self.end_combo.setCurrentIndex(ei)
-        self.start_combo.blockSignals(False)
-        self.end_combo.blockSignals(False)
-
-    def _on_roundtrip_toggled(self, checked):
-        self.end_combo.setEnabled(not checked)
-        if checked:
-            self.end_combo.setToolTip("End point = start point (roundtrip active)")
-        else:
-            self.end_combo.setToolTip("Select ending waypoint. Default: last")
-
-    def _update_compute_button_state(self, invalid_rows):
-        if invalid_rows:
-            self.compute_btn.setEnabled(False)
-            sample = invalid_rows[0]
-            self.compute_btn.setToolTip(
-                f"⚠️ {len(invalid_rows)} waypoint(s) with invalid coordinates. "
-                f"Check row #{sample[0]} (hover for detail). "
-                f"Fix or clear before compute."
-            )
-        else:
-            self.compute_btn.setEnabled(True)
-            self.compute_btn.setToolTip("Compute route between waypoints")
-
-    def _clear_waypoints(self):
-        self.waypoints = []
-        self.waypoint_table.setRowCount(0)
-        self.count_label.setText("0 waypoints")
-        self._update_compute_button_state([])
-
-    def _get_waypoints_in_order(self):
-        from ..core.waypoint_loader import Waypoint
-        wps = []
-        for row in range(self.waypoint_table.rowCount()):
-            lat_item = self.waypoint_table.item(row, 2)
-            lon_item = self.waypoint_table.item(row, 3)
-            if not (lat_item and lon_item):
-                continue
-            try:
-                lat = float(lat_item.text())
-                lon = float(lon_item.text())
-            except ValueError:
-                continue
-            name_item = self.waypoint_table.item(row, 1)
-            name = name_item.text() if name_item else None
-            wps.append(Waypoint(lat=lat, lon=lon, name=name))
-        return wps
-
-    def _renumber_waypoints(self):
-        for row in range(self.waypoint_table.rowCount()):
-            self.waypoint_table.setItem(row, 0, QTableWidgetItem(str(row + 1)))
-
-    def _update_move_buttons_state(self):
-        rows = sorted({i.row() for i in self.waypoint_table.selectedIndexes()})
-        if not rows:
-            self.move_up_btn.setEnabled(False)
-            self.move_down_btn.setEnabled(False)
-            return
-        row = rows[0]
-        self.move_up_btn.setEnabled(row > 0)
-        self.move_down_btn.setEnabled(row < self.waypoint_table.rowCount() - 1)
-
-    def _move_waypoint(self, delta):
-        rows = sorted({i.row() for i in self.waypoint_table.selectedIndexes()})
-        if not rows:
-            return
-        row = rows[0]
-        new_row = row + delta
-        if not (0 <= new_row < self.waypoint_table.rowCount()):
-            return
-        self.waypoints[row], self.waypoints[new_row] = (
-            self.waypoints[new_row], self.waypoints[row],
-        )
-        self._set_waypoints(self.waypoints)
-        self.waypoint_table.selectRow(new_row)
-
-    _INDONESIA_BBOX = {
-        "lat_min": -11.5, "lat_max": 6.5,
-        "lon_min": 94.5, "lon_max": 141.5,
-    }
-
-    def _is_in_indonesia(self, wp):
-        bbox = self._INDONESIA_BBOX
-        lat_ok = bbox["lat_min"] <= wp.lat <= bbox["lat_max"]
-        lon_ok = bbox["lon_min"] <= wp.lon <= bbox["lon_max"]
-        return lat_ok and lon_ok
+        return reply == QMessageBox.StandardButton.Yes
 
     def _on_compute(self):
-        waypoints = self._get_waypoints_in_order()
-        if len(waypoints) < 2:
-            QMessageBox.warning(
-                self, "Not Enough Waypoints",
-                "At least 2 waypoints required to compute a route.\n"
-                "Currently: {} waypoint(s).".format(len(waypoints)),
-            )
+        points = self.table.points
+        start, end = self.start_combo.currentData(), self.end_combo.currentData()
+        roundtrip = self.roundtrip_check.isChecked()
+        if start == end and not roundtrip:
+            self.show_problem(tr("start_equals_end"))
+            return
+        if self.engine() == "nusaroad" and not self._confirm_outside_indonesia(points):
             return
 
-        engine = self.engine_combo.currentData() or "valhalla"
-
-        # Bbox Indonesia pre-flight validation (Valhalla only)
-        if engine == "valhalla":
-            outside = [
-                (i + 1, wp.name or f"WP {i + 1}")
-                for i, wp in enumerate(waypoints)
-                if not self._is_in_indonesia(wp)
-            ]
-            if outside:
-                listing = "\n".join(f"  #{idx}: {name}" for idx, name in outside[:10])
-                if len(outside) > 10:
-                    listing += f"\n  ... dan {len(outside) - 10} lainnya"
-                reply = QMessageBox.question(
-                    self, "Waypoint Outside Indonesia",
-                    f"The following waypoints are outside Indonesia:\n\n{listing}\n\n"
-                    f"Current Valhalla coverage is Indonesia only. Continue?",
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.No,
-                )
-                if reply != QMessageBox.StandardButton.Yes:
-                    self.tabs.setCurrentIndex(0)
-                    self.waypoint_table.selectRow(outside[0][0] - 1)
-                    return
-
-        # Reorder by Start/End selection
-        start_idx = self.start_combo.currentData() or 0
-        end_idx = self.end_combo.currentData() or (len(waypoints) - 1)
-
-        if not self.roundtrip_check.isChecked():
-            if start_idx == end_idx:
-                QMessageBox.warning(
-                    self, "Start Equals End",
-                    "Start and End point are the same. Check Roundtrip if you want "
-                    "a route returning to start, or choose a different End."
-                )
-                return
-            middle = [waypoints[i] for i in range(len(waypoints))
-                      if i != start_idx and i != end_idx]
-            waypoints = [waypoints[start_idx]] + middle + [waypoints[end_idx]]
-        else:
-            from dataclasses import replace
-            middle = [waypoints[i] for i in range(len(waypoints)) if i != start_idx]
-            waypoints = [waypoints[start_idx]] + middle + [replace(waypoints[start_idx])]
-
-        costing = self.costing_combo.currentData()
-        optimized = self.optimized_check.isChecked()
-
-        costing_options = None
-        mode_opts = {}
-
-        # Avoid highway classes — map ke Valhalla costing_options
-        avoid_selected = {k for k, cb in self._avoid_checkboxes.items() if cb.isChecked()}
-        if "motorway" in avoid_selected or "trunk" in avoid_selected:
-            mode_opts["use_highways"] = 0.0
-        if "toll" in avoid_selected:
-            mode_opts["use_tolls"] = 0.0
-        if "ferry" in avoid_selected:
-            mode_opts["use_ferry"] = 0.0
-        if "track" in avoid_selected:
-            mode_opts["use_tracks"] = 0.0
-        if "living_street" in avoid_selected:
-            mode_opts["use_living_streets"] = 0.0
-
-        # Per-mode vehicle parameters
-        if costing == "truck":
-            for attr, key in [
-                ("truck_height", "height"), ("truck_width", "width"),
-                ("truck_length", "length"), ("truck_weight", "weight"),
-            ]:
-                val = getattr(self, attr).value()
-                if val > 0:
-                    mode_opts[key] = val
-        elif costing == "bicycle":
-            mode_opts["bicycle_type"] = self.bike_type.currentText()
-            mode_opts["cycling_speed"] = self.bike_speed.value()
-        elif costing == "pedestrian":
-            mode_opts["walking_speed"] = self.walk_speed.value()
-
-        # Common vehicle params
-        if costing not in ("bicycle", "pedestrian"):
-            mode_opts["use_living_streets"] = self.use_living_streets.value()
-            mode_opts["use_tracks"] = self.use_tracks.value()
-            if self.shortest.isChecked():
-                mode_opts["shortest"] = True
-
-        if mode_opts:
-            costing_options = {costing: mode_opts}
-
-        directions_options = {
-            "units": self.units_combo.currentData(),
-            "language": self.lang_combo.currentData(),
-        }
-
-        date_type = self.date_type_combo.currentData()
         date_time = None
-        if date_type != 0:
-            iso = self.date_time_edit.dateTime().toString("yyyy-MM-ddTHH:mm")
-            date_time = {"type": date_type, "value": iso}
+        if self.engine() != "osrm" and self.date_group.value() != 0:
+            date_time = {
+                "type": self.date_group.value(),
+                "value": self.date_time_edit.dateTime().toString("yyyy-MM-ddTHH:mm"),
+            }
 
+        PluginSettings.set_default_costing(self.mode_group.value())
         self.core.compute_route(
-            waypoints,
-            costing=costing,
-            costing_options=costing_options,
-            directions_options=directions_options,
-            optimized=optimized,
+            order_waypoints(points, start, end, roundtrip),
+            costing=self.mode_group.value(),
+            costing_options=self._costing_options(),
+            directions_options={
+                "units": self.units_group.value(),
+                "language": self.lang_group.value(),
+            },
+            optimized=self.optimized_check.isChecked(),
             date_time=date_time,
         )
-
         self.accept()
 
+    # ── reset and presets ───────────────────────────────────────
+
     def _reset(self):
-        self._clear_waypoints()
-        self.costing_combo.setCurrentIndex(0)
-        self.optimized_check.setChecked(False)
-        self.roundtrip_check.setChecked(False)
-        self._refresh_start_end_combos()
-        for cb in self._avoid_checkboxes.values():
-            cb.setChecked(False)
-        self.truck_height.setValue(0.0)
-        self.truck_width.setValue(0.0)
-        self.truck_length.setValue(0.0)
-        self.truck_weight.setValue(0.0)
-        self.bike_speed.setValue(25.0)
-        self.walk_speed.setValue(5.1)
-        self.use_living_streets.setValue(0.5)
-        self.use_tracks.setValue(0.5)
-        self.shortest.setChecked(False)
-        self.alternates_spin.setValue(0)
-        self.units_combo.setCurrentIndex(0)
-        self.lang_combo.setCurrentIndex(0)
-        from ..core.settings import PluginSettings
-        lang = PluginSettings.get_language()
-        idx = self.lang_combo.findData(lang)
-        if idx >= 0:
-            self.lang_combo.setCurrentIndex(idx)
-        self.endpoint_edit.setText(self.core.client.endpoint)
-        self.timeout_spin.setValue(60)
-        self.debug_raw_check.setChecked(False)
-        self.debug_log_check.setChecked(False)
-        from qgis.PyQt.QtCore import QDateTime
-        self.date_type_combo.setCurrentIndex(0)
+        self.table.set_points([])
+        self._apply_preset({
+            "language": PluginSettings.get_language(),
+            "units": PluginSettings.get_units(),
+        })
         self.date_time_edit.setDateTime(QDateTime.currentDateTime().addSecs(3600))
 
-    def _save_preset(self):
-        import json
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Save Preset", "", "JSON (*.json)",
-        )
-        if not path:
-            return
-        preset = {
-            "costing": self.costing_combo.currentData(),
+    def _preset(self):
+        return {
+            "costing": self.mode_group.value(),
             "optimized": self.optimized_check.isChecked(),
             "roundtrip": self.roundtrip_check.isChecked(),
-            "avoid": {k: cb.isChecked() for k, cb in self._avoid_checkboxes.items()},
+            "avoid": {key: check.isChecked() for key, check in self._avoid_checks.items()},
             "truck_height": self.truck_height.value(),
             "truck_width": self.truck_width.value(),
             "truck_length": self.truck_length.value(),
             "truck_weight": self.truck_weight.value(),
+            "bike_type": self.bike_type.value(),
             "bike_speed": self.bike_speed.value(),
             "walk_speed": self.walk_speed.value(),
             "use_living_streets": self.use_living_streets.value(),
             "use_tracks": self.use_tracks.value(),
             "shortest": self.shortest.isChecked(),
-            "alternates": self.alternates_spin.value(),
-            "units": self.units_combo.currentData(),
-            "language": self.lang_combo.currentData(),
-            "date_type": self.date_type_combo.currentData(),
+            "units": self.units_group.value(),
+            "language": self.lang_group.value(),
+            "date_type": self.date_group.value(),
         }
-        with open(path, "w") as f:
-            json.dump(preset, f, indent=2)
-        QMessageBox.information(self, "Preset", f"Preset saved: {path}")
 
-    def _load_preset(self):
-        import json
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Load Preset", "", "JSON (*.json)",
-        )
+    def _apply_preset(self, preset):
+        """Set every control from ``preset``; missing keys get the default."""
+        first_mode = mode_items(self.engine())[0][0]
+        self.mode_group.set_value(first_mode)
+        self.mode_group.set_value(preset.get("costing", first_mode))
+        self.optimized_check.setChecked(preset.get("optimized", False))
+        self.roundtrip_check.setChecked(preset.get("roundtrip", False))
+        avoid = dict(preset.get("avoid", {}))
+        # Presets before 0.3.0 had a second key for the same Valhalla option.
+        avoid["motorway"] = avoid.get("motorway", False) or avoid.get("trunk", False)
+        for key, check in self._avoid_checks.items():
+            check.setChecked(avoid.get(key, False))
+        self.truck_height.setValue(preset.get("truck_height", 0.0))
+        self.truck_width.setValue(preset.get("truck_width", 0.0))
+        self.truck_length.setValue(preset.get("truck_length", 0.0))
+        self.truck_weight.setValue(preset.get("truck_weight", 0.0))
+        self.bike_type.set_value(preset.get("bike_type", "Road"))
+        self.bike_speed.setValue(preset.get("bike_speed", 25.0))
+        self.walk_speed.setValue(preset.get("walk_speed", 5.1))
+        self.use_living_streets.setValue(preset.get("use_living_streets", UNSET))
+        self.use_tracks.setValue(preset.get("use_tracks", UNSET))
+        self.shortest.setChecked(preset.get("shortest", False))
+        self.units_group.set_value(preset.get("units", "kilometers"))
+        self.lang_group.set_value(preset.get("language", "id"))
+        self.date_group.set_value(0)
+        self.date_group.set_value(preset.get("date_type", 0))
+
+    def _save_preset(self):
+        path, _ = QFileDialog.getSaveFileName(self, tr("preset_save"), "", "JSON (*.json)")
         if not path:
             return
         try:
-            with open(path) as f:
-                preset = json.load(f)
-            idx = self.costing_combo.findData(preset.get("costing", "auto"))
-            if idx >= 0:
-                self.costing_combo.setCurrentIndex(idx)
-            self.optimized_check.setChecked(preset.get("optimized", False))
-            self.roundtrip_check.setChecked(preset.get("roundtrip", False))
-            avoid = preset.get("avoid", {})
-            for k, cb in self._avoid_checkboxes.items():
-                cb.setChecked(avoid.get(k, False))
-            self.truck_height.setValue(preset.get("truck_height", 0.0))
-            self.truck_width.setValue(preset.get("truck_width", 0.0))
-            self.truck_length.setValue(preset.get("truck_length", 0.0))
-            self.truck_weight.setValue(preset.get("truck_weight", 0.0))
-            self.bike_speed.setValue(preset.get("bike_speed", 25.0))
-            self.walk_speed.setValue(preset.get("walk_speed", 5.1))
-            self.use_living_streets.setValue(preset.get("use_living_streets", 0.5))
-            self.use_tracks.setValue(preset.get("use_tracks", 0.5))
-            self.shortest.setChecked(preset.get("shortest", False))
-            self.alternates_spin.setValue(preset.get("alternates", 0))
-            idx = self.units_combo.findData(preset.get("units", "kilometers"))
-            if idx >= 0:
-                self.units_combo.setCurrentIndex(idx)
-            idx = self.lang_combo.findData(preset.get("language", "id"))
-            if idx >= 0:
-                self.lang_combo.setCurrentIndex(idx)
-            dt = preset.get("date_type", 0)
-            idx = self.date_type_combo.findData(dt)
-            if idx >= 0:
-                self.date_type_combo.setCurrentIndex(idx)
-            QMessageBox.information(self, "Preset", f"Preset loaded: {path}")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(self._preset(), f, indent=2)
+        except OSError as e:
+            self.show_problem(tr("preset_failed", error=e))
+            return
+        self.show_success(tr("preset_saved", path=path))
+
+    def _load_preset(self):
+        path, _ = QFileDialog.getOpenFileName(self, tr("preset_load"), "", "JSON (*.json)")
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as f:
+                self._apply_preset(json.load(f))
         except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to load preset:\n{e}")
+            self.show_problem(tr("preset_failed", error=e))
+            return
+        self.show_success(tr("preset_loaded", path=path))

@@ -1,0 +1,485 @@
+"""Shared widgets for the Routing Plan windows."""
+
+from qgis.PyQt.QtCore import QEvent, QPoint, QRect, QSize, Qt, pyqtSignal
+from qgis.PyQt.QtGui import QFont
+from qgis.PyQt.QtWidgets import (
+    QButtonGroup, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLayout,
+    QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
+)
+
+from ..core import auth
+from ..core.engine import FEATURE_ENGINES, costings_for
+from ..core.error_text import SETTINGS_ERRORS, describe_error
+from ..core.settings import PluginSettings
+from ..i18n import tr
+from .theme import add_hard_shadow, apply_theme, colors
+
+
+def label(text, role, wrap=True):
+    widget = QLabel(text)
+    widget.setProperty("role", role)
+    widget.setWordWrap(wrap)
+    return widget
+
+
+def section_label(text):
+    """Small spaced capitals above a group of controls."""
+    widget = label(text.upper(), "section")
+    font = QFont(widget.font())
+    font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.9)
+    widget.setFont(font)
+    return widget
+
+
+class PrimaryButton(QPushButton):
+    """The main button of a window. It loses its shadow while disabled."""
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.EnabledChange and self.graphicsEffect():
+            self.graphicsEffect().setEnabled(self.isEnabled())
+
+
+def button(text, variant=None, tooltip=None):
+    widget = PrimaryButton(text) if variant == "primary" else QPushButton(text)
+    widget.setAutoDefault(False)
+    widget.setCursor(Qt.CursorShape.PointingHandCursor)
+    if variant:
+        widget.setProperty("variant", variant)
+    if tooltip:
+        widget.setToolTip(tooltip)
+    if variant == "primary":
+        widget.setAutoDefault(True)
+        add_hard_shadow(widget, colors()["shadow"], 3)
+    return widget
+
+
+def section(title, *items):
+    """A titled group of widgets and layouts, stacked vertically."""
+    box = QVBoxLayout()
+    box.setSpacing(8)
+    if title:
+        box.addWidget(section_label(title))
+    for item in items:
+        if isinstance(item, QLayout):
+            box.addLayout(item)
+        else:
+            box.addWidget(item)
+    return box
+
+
+def group(title, *items):
+    """A ``section()`` in a widget, so that it can be hidden."""
+    widget = QWidget()
+    box = QVBoxLayout(widget)
+    box.setContentsMargins(0, 0, 0, 0)
+    box.addLayout(section(title, *items))
+    return widget
+
+
+def form_rows(*rows):
+    """``(label, field)`` rows in one widget."""
+    widget = QWidget()
+    form = QFormLayout(widget)
+    form.setContentsMargins(0, 0, 0, 0)
+    form.setVerticalSpacing(8)
+    form.setHorizontalSpacing(16)
+    form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    for text, field in rows:
+        form.addRow(text, field)
+    return widget
+
+
+class Note(QLabel):
+    """Bordered message. ``kind`` is info, warning, danger or success."""
+
+    def __init__(self, text="", kind="info"):
+        super().__init__(text)
+        self.setProperty("role", "note")
+        self.setProperty("kind", kind)
+        self.setWordWrap(True)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        self.setVisible(bool(text))
+
+    def show_message(self, text, kind="info"):
+        self.setText(text)
+        self.setProperty("kind", kind)
+        # Qt only re-reads property selectors after a re-polish.
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.setVisible(bool(text))
+
+
+def link(href, text):
+    return f'<a href="{href}" style="color: {colors()["link"]};">{text}</a>'
+
+
+class FlowLayout(QLayout):
+    """Lays widgets out in rows and wraps them to the available width."""
+
+    def __init__(self, parent=None, spacing=8):
+        super().__init__(parent)
+        self._items = []
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSpacing(spacing)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, index):
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index):
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._arrange(QRect(0, 0, width, 0), dry_run=True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._arrange(rect, dry_run=False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        margins = self.contentsMargins()
+        return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
+
+    def _arrange(self, rect, dry_run):
+        margins = self.contentsMargins()
+        area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
+        x, y, row_height = area.x(), area.y(), 0
+        for item in self._items:
+            hint = item.sizeHint()
+            if x > area.x() and x + hint.width() > area.x() + area.width():
+                x = area.x()
+                y += row_height + self.spacing()
+                row_height = 0
+            if not dry_run:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + self.spacing()
+            row_height = max(row_height, hint.height())
+        return y + row_height - rect.y() + margins.bottom()
+
+
+class PillGroup(QWidget):
+    """A set of pills of which one is selected, for short lists of choices."""
+
+    changed = pyqtSignal(object)
+
+    def __init__(self, items=()):
+        super().__init__()
+        self._layout = FlowLayout(self)
+        # Room for the shadow of the selected pill.
+        self._layout.setContentsMargins(0, 0, 3, 3)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+        self._values = {}
+        self.set_items(items)
+
+    def set_items(self, items, selected=None):
+        """Replace the pills. Selects ``selected``, else keeps the current
+        value when it still exists, else the first one."""
+        wanted = selected if selected is not None else self.value()
+        for pill in self._values.values():
+            self._group.removeButton(pill)
+            self._layout.removeWidget(pill)
+            pill.hide()
+            pill.deleteLater()
+        self._values = {}
+        for value, text in items:
+            pill = button(text, "pill")
+            pill.setCheckable(True)
+            pill.toggled.connect(lambda on, v=value, p=pill: self._on_toggled(v, p, on))
+            self._group.addButton(pill)
+            self._layout.addWidget(pill)
+            self._values[value] = pill
+        if self._values:
+            self.set_value(wanted if wanted in self._values else next(iter(self._values)))
+        self.updateGeometry()
+
+    def value(self):
+        for value, pill in self._values.items():
+            if pill.isChecked():
+                return value
+        return None
+
+    def set_value(self, value):
+        if value in self._values:
+            self._values[value].setChecked(True)
+
+    def _on_toggled(self, value, pill, on):
+        if on:
+            add_hard_shadow(pill, colors()["selected_shadow"], 3)
+            self.changed.emit(value)
+        else:
+            pill.setGraphicsEffect(None)
+
+
+class SegmentedTabs(QWidget):
+    """Tabs drawn as one bar of equal segments, above the page they open."""
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        bar = QFrame()
+        bar.setObjectName("rpSegments")
+        self._bar_layout = QHBoxLayout(bar)
+        self._bar_layout.setContentsMargins(4, 4, 4, 4)
+        self._bar_layout.setSpacing(4)
+        layout.addWidget(bar)
+        self._stack = QStackedWidget()
+        layout.addWidget(self._stack, 1)
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+
+    def add_page(self, title, page):
+        index = self._stack.addWidget(page)
+        segment = button(title, "segment")
+        segment.setCheckable(True)
+        segment.setChecked(index == 0)
+        segment.toggled.connect(lambda on, i=index: on and self._stack.setCurrentIndex(i))
+        self._group.addButton(segment, index)
+        self._bar_layout.addWidget(segment, 1)
+
+    def set_current(self, index):
+        self._group.button(index).setChecked(True)
+
+
+def scroll_page(*sections):
+    """A vertically scrolling page of ``section()`` layouts and widgets."""
+    page = QWidget()
+    page.setObjectName("rpPage")
+    layout = QVBoxLayout(page)
+    layout.setContentsMargins(0, 0, 8, 4)
+    layout.setSpacing(18)
+    for item in sections:
+        if isinstance(item, QLayout):
+            layout.addLayout(item)
+        else:
+            layout.addWidget(item)
+    layout.addStretch()
+
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    area.setWidget(page)
+    return area
+
+
+def mode_items(engine):
+    """(value, translated label) of the vehicles that ``engine`` offers."""
+    return [(value, tr(f"mode_{value}")) for value, _ in costings_for(engine)]
+
+
+def engine_items(feature):
+    return [(engine, tr(f"engine_{engine}")) for engine in FEATURE_ENGINES[feature]]
+
+
+def default_engine(feature):
+    """The user's engine when it offers ``feature``, else the first that does."""
+    engine = PluginSettings.get_engine()
+    engines = FEATURE_ENGINES[feature]
+    return engine if engine in engines else engines[0]
+
+
+class RoutingDialog(QDialog):
+    """Base window: title, engine choice, body, status message and buttons.
+
+    Subclasses set ``feature`` and ``title_key``, build their controls in
+    ``build_body()`` and add buttons with ``add_action()``.
+    """
+
+    feature = "route"
+    title_key = ""
+
+    def __init__(self, iface, core):
+        super().__init__(iface.mainWindow())
+        self.iface = iface
+        self.core = core
+        self._map_tool = None
+        self.setWindowTitle(tr(self.title_key))
+        apply_theme(self)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(14)
+        layout.addWidget(label(tr(self.title_key), "title"))
+
+        self.engine_group = PillGroup(engine_items(self.feature))
+        self.engine_group.set_value(default_engine(self.feature))
+        self.engine_note = Note()
+        self.engine_note.linkActivated.connect(self._on_link)
+        layout.addLayout(section(tr("engine_label"), self.engine_group, self.engine_note))
+
+        self.mode_group = PillGroup()
+        layout.addWidget(self.build_body(), 1)
+
+        self.status = Note()
+        self.status.linkActivated.connect(self._on_link)
+        layout.addWidget(self.status)
+
+        self._buttons = QHBoxLayout()
+        self._buttons.setContentsMargins(0, 0, 4, 4)
+        self._buttons.setSpacing(8)
+        layout.addLayout(self._buttons)
+
+        self.engine_group.changed.connect(lambda _: self.on_engine_changed())
+        self.on_engine_changed()
+
+    # ── for subclasses ──────────────────────────────────────────
+
+    def build_body(self):
+        raise NotImplementedError
+
+    def engine_hint(self, engine):
+        """Extra text about ``engine`` for this feature, or an empty string."""
+        return tr(f"hint_{self.feature}_nusaroad") if engine == "nusaroad" else ""
+
+    def on_engine_changed(self):
+        engine = self.engine()
+        self.mode_group.set_items(mode_items(engine))
+        self._update_engine_note()
+
+    def add_action(self, widget):
+        """Add a button on the left. Call before ``add_compute()``."""
+        self._buttons.addWidget(widget)
+
+    def add_compute(self, text, callback):
+        """Add the Close button and the main button on the right."""
+        self._buttons.addStretch()
+        close_btn = button(tr("close"))
+        close_btn.clicked.connect(self.reject)
+        self._buttons.addWidget(close_btn)
+        self.compute_btn = button(text, "primary")
+        self.compute_btn.setDefault(True)
+        self.compute_btn.clicked.connect(callback)
+        self._buttons.addWidget(self.compute_btn)
+
+    def showEvent(self, event):
+        # The key, the server or the QGIS theme can change between two uses.
+        apply_theme(self)
+        self._update_engine_note()
+        super().showEvent(event)
+
+    # ── engine ──────────────────────────────────────────────────
+
+    def engine(self):
+        return self.engine_group.value()
+
+    def _update_engine_note(self):
+        engine = self.engine()
+        if engine == "nusaroad" and not auth.has_api_key():
+            self.engine_note.show_message(
+                tr("nusaroad_key_needed", link=link("settings", tr("open_settings"))), "warning",
+            )
+        elif engine == "valhalla" and not PluginSettings.get_endpoint_for("valhalla"):
+            self.engine_note.show_message(
+                tr("valhalla_server_needed", link=link("settings", tr("open_settings"))), "warning",
+            )
+        else:
+            self.engine_note.show_message(self.engine_hint(engine), "info")
+
+    def _on_link(self, _href):
+        self.core.show_settings_dialog(self)
+        self._update_engine_note()
+        self.status.show_message("")
+
+    # ── status ──────────────────────────────────────────────────
+
+    def show_success(self, text):
+        self.status.show_message(text, "success")
+
+    def show_problem(self, text):
+        self.status.show_message(text, "warning")
+
+    def show_error(self, error):
+        text = describe_error(error)
+        if getattr(error, "kind", None) in SETTINGS_ERRORS:
+            text += " " + link("settings", tr("open_settings"))
+        self.status.show_message(text, "danger")
+
+    # ── picking a point ─────────────────────────────────────────
+
+    def pick_on_map(self, on_picked):
+        """Hide the window, let the user click the map, then call
+        ``on_picked(lat, lon)`` in WGS 84."""
+        from qgis.core import (
+            QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject,
+        )
+        from qgis.gui import QgsMapToolEmitPoint
+
+        canvas = self.iface.mapCanvas()
+        previous = canvas.mapTool()
+        self._map_tool = QgsMapToolEmitPoint(canvas)
+
+        def clicked(point, _button):
+            crs = canvas.mapSettings().destinationCrs()
+            wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+            point = QgsCoordinateTransform(crs, wgs84, QgsProject.instance()).transform(point)
+            on_picked(point.y(), point.x())
+            canvas.setMapTool(previous) if previous else canvas.unsetMapTool(self._map_tool)
+
+        def finished():
+            # Also runs when the user picks another map tool instead.
+            self.iface.messageBar().clearWidgets()
+            self.show()
+            self.raise_()
+
+        self._map_tool.canvasClicked.connect(clicked)
+        self._map_tool.deactivated.connect(finished)
+        canvas.setMapTool(self._map_tool)
+        self.hide()
+        self.iface.messageBar().pushInfo("Routing Plan", tr("pick_hint"))
+
+    # ── background work ─────────────────────────────────────────
+
+    def run_task(self, description, work, on_done):
+        """Run ``work()`` in the background, then ``on_done(result)``.
+
+        ``work`` must not touch widgets. Failures show in the window.
+        """
+        from qgis.core import QgsApplication
+
+        from .tasks import FunctionTask
+
+        self.status.show_message(description, "info")
+        self.compute_btn.setEnabled(False)
+        task = FunctionTask(description, work)
+
+        def completed():
+            self.compute_btn.setEnabled(True)
+            try:
+                on_done(task.result)
+            except Exception as e:
+                self.show_error(e)
+
+        def terminated():
+            self.compute_btn.setEnabled(True)
+            if task.isCanceled():
+                self.status.show_message("")
+            else:
+                self.show_error(task.error)
+
+        task.taskCompleted.connect(completed)
+        task.taskTerminated.connect(terminated)
+        QgsApplication.taskManager().addTask(task)

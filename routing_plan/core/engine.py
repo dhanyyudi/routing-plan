@@ -45,11 +45,62 @@ VALHALLA_TO_OSRM_COSTING: dict[str, str] = {
 }
 
 
+NUSAROAD_PROFILES: list[tuple[str, str]] = [
+    ("car", "Car"),
+    ("motorcycle", "Motorcycle"),
+    ("motor-scooter", "Motor Scooter"),
+    ("taxi", "Taxi"),
+    ("van", "Van"),
+    ("light-truck-4t", "Light Truck 4T"),
+    ("truck", "Truck"),
+    ("bus", "Bus"),
+    ("bicycle", "Bicycle"),
+    ("pedestrian", "Pedestrian"),
+]
+
+# NusaRoad profile → the Valhalla costing it is built on. Settings in
+# ``costing_options`` go under the costing name.
+NUSAROAD_PROFILE_COSTING: dict[str, str] = {
+    "car": "auto",
+    "motorcycle": "motorcycle",
+    "motor-scooter": "motor_scooter",
+    "taxi": "taxi",
+    "van": "truck",
+    "light-truck-4t": "truck",
+    "truck": "truck",
+    "bus": "bus",
+    "bicycle": "bicycle",
+    "pedestrian": "pedestrian",
+}
+
+# Engines that offer each feature, in the order the dialogs show them.
+FEATURE_ENGINES: dict[str, tuple[str, ...]] = {
+    "route": ("nusaroad", "valhalla", "osrm"),
+    "isochrone": ("nusaroad", "valhalla"),
+    "matrix": ("nusaroad", "valhalla", "osrm"),
+    "match": ("nusaroad", "valhalla", "osrm"),
+    "locate": ("valhalla", "osrm"),
+    "elevation": ("valhalla",),
+    "expansion": ("valhalla",),
+}
+
+
 def costings_for(engine: str) -> list[tuple[str, str]]:
     """Return the list of (value, label) costing/profiles for the given engine."""
     if engine == "osrm":
         return list(OSRM_PROFILES)
+    if engine == "nusaroad":
+        return list(NUSAROAD_PROFILES)
     return list(VALHALLA_COSTINGS)
+
+
+def base_costing(engine: str, mode: str) -> str:
+    """Return the Valhalla costing behind a mode of ``engine``."""
+    if engine == "osrm":
+        return OSRM_TO_VALHALLA_COSTING.get(mode, mode)
+    if engine == "nusaroad":
+        return NUSAROAD_PROFILE_COSTING.get(mode, mode)
+    return mode
 
 
 class EngineCapabilityError(NotImplementedError):

@@ -1,46 +1,59 @@
 # Routing Plan — QGIS Plugin
 
-Turn-by-turn navigation and route planning using the [Valhalla](https://github.com/valhalla/valhalla) and [OSRM](https://project-osrm.org/) routing engines for **QGIS 4.0+**.
+Routes with turn-by-turn directions, isochrones, OD matrix and map matching for **QGIS 4.0+**.
 
 <img src="routing_plan/icons/icon.svg" width="64" height="64" alt="Routing Plan icon">
 
+## Route sources
+
+| Source | Area | What you need |
+|---|---|---|
+| [NusaRoad](https://route.dhanypedia.com) (default) | Indonesia | An API key. A Free account costs nothing. |
+| Your own [Valhalla](https://github.com/valhalla/valhalla) server | The area of your server | The server address |
+| [OSRM](https://project-osrm.org/) | The whole world | Nothing. The default is the public demo server, for light use only. |
+
+Each source has different features:
+
+| Feature | NusaRoad | Valhalla | OSRM |
+|---|---|---|---|
+| Route with directions | Yes | Yes | Yes |
+| Fastest order of stops | Custom API plan | Yes | Yes |
+| Isochrones | Yes | Yes | No |
+| OD Matrix | Yes | Yes | Yes |
+| Map Matching | Custom API plan | Yes | Yes |
+| Snap to Road | No | Yes | Yes |
+| Elevation Profile | No | Yes | No |
+| Expansion (debug) | No | Yes | No |
+
+The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. It permits isochrones of 30 minutes or 15 km, with 2 contours.
+
 ## Features
 
-- **Load waypoints** from CSV, Excel (XLSX), GeoJSON, KML, or QGIS vector layers
-- **Compute routes** with two routing engines: Valhalla (Indonesia coverage) and OSRM (global car/bike/foot)
-- **8 costing modes** for Valhalla: Auto, Truck, Bus, Taxi, Motor Scooter, Motorcycle, Bicycle, Pedestrian
-- **Turn-by-turn directions** dock with Google Maps-style typography and maneuver icons
-- **Multi-leg route visualization** with categorized colors per segment
-- **Route optimization** — reorder waypoints for shortest path
-- **Avoid options** — highways, tolls, ferries, unpaved roads
-- **Departure time** — "leave now", "depart at", or "arrive by"
-- **Export** routes to HTML, GeoJSON, KML, GeoPackage
-- **Archive** routes — preserve multiple route results as named layer groups
-- **Bilingual** — English UI with optional Indonesian maneuver translation (client-side)
-- **Isochrones** — reachability polygons from a point (Valhalla)
-- **OD Matrix** — origin-destination time/distance tables (Valhalla + OSRM)
-- **Map Matching** — snap GPS traces to road network (Valhalla + OSRM)
-- **Elevation Profile** — height sampling along a route (Valhalla)
-- **Snap to Road** — find nearest road segments from a point (Valhalla + OSRM)
-- **Expansion** — debug search-tree visualization (Valhalla)
+- Load points from CSV, Excel (XLSX), GeoJSON, KML or a QGIS layer, or click them on the map
+- Vehicles: car, motorcycle, scooter, taxi, van, light truck 4 t, truck, bus, bicycle and walking (the list depends on the route source)
+- Avoid motorways, toll roads, ferries, tracks or living streets
+- Leave now, depart at a time, or arrive by a time
+- Directions panel, and one color for each leg on the map
+- Export to HTML, GeoJSON, KML and GeoPackage
+- Archive routes as named layer groups
+- English and Indonesian interface and directions
+- Light and dark QGIS themes
 
 ## Installation
 
-### From ZIP (recommended)
+### From the QGIS plugin repository
 
-1. Download `routing_plan.zip` from [Releases](https://github.com/dhanyyudi/routing-plan/releases)
-2. In QGIS: **Plugins → Manage and Install Plugins → Install from ZIP**
-3. Select the downloaded ZIP file
-4. Restart QGIS if prompted
+1. In QGIS, open **Plugins → Manage and Install Plugins → Settings**.
+2. Turn on **Show also experimental plugins**.
+3. Find **Routing Plan** and install it.
 
-### From QGIS Plugin Repository
+### From a ZIP file
 
-Add custom repository URL in QGIS Plugin Manager:
-```
-https://raw.githubusercontent.com/dhanyyudi/routing-plan/main/plugins.xml
-```
+1. Download `routing_plan.zip` from [Releases](https://github.com/dhanyyudi/routing-plan/releases).
+2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**.
+3. Select the ZIP file.
 
-### Manual (development)
+### For development
 
 ```bash
 git clone git@github.com:dhanyyudi/routing-plan.git
@@ -48,48 +61,36 @@ ln -s "$(pwd)/routing-plan/routing_plan" \
   ~/Library/Application\ Support/QGIS/QGIS4/profiles/default/python/plugins/routing_plan
 ```
 
-## Usage
+## Set up NusaRoad
 
-1. Click **Routing Plan** toolbar icon or **Plugins → Routing Plan**
-2. Select engine (Valhalla or OSRM) from the combo at the top
-3. **Waypoints tab** — load waypoints from file or QGIS layer
-4. **Costing tab** — select travel mode and configure avoid options
-5. **Departure tab** — set instruction language (EN/ID) and departure time
-6. Click **Compute Route** — route renders on canvas with turn-by-turn directions dock
+1. Make an account at [route.dhanypedia.com](https://route.dhanypedia.com).
+2. Create an API key. Leave **Allowed domains** empty, because QGIS is not a website.
+3. In QGIS, open **Plugins → Routing Plan → Settings** and paste the key.
 
-Additional features available under **Plugins → Routing Plan**:
-- **Isochrones** — draw reachable area contours from a point
-- **OD Matrix** — compute time/distance between multiple origins and destinations
-- **Map Matching** — snap a GPS trace to roads
-- **Elevation Profile** — sample heights along a route
-- **Snap to Road** — locate the nearest road segment
-- **Expansion (debug)** — visualize Valhalla's search tree
+QGIS stores the key encrypted in its authentication database. QGIS can ask for your master password.
 
-## Export Formats
+## Compute a route
 
-| Format | Description |
-|---|---|
-| HTML | Interactive route report with map |
-| GeoJSON | Vector route data |
-| KML | Google Earth compatible |
-| GeoPackage | QGIS-native spatial database |
+1. Click the **Routing Plan** icon.
+2. Choose the route source.
+3. In **Points**, add at least 2 points.
+4. In **Vehicle**, choose a vehicle.
+5. In **Options**, set what to avoid, the time, and the language of the directions.
+6. Click **Compute route**.
 
-## Requirements
+The other tools are in **Plugins → Routing Plan**.
 
-- **QGIS 4.0** or later (Qt6)
-- **Valhalla server** — uses `https://valhalla.dhanypedia.it.com` by default, configurable in Settings
-- **OSRM server** (optional) — uses `https://router.project-osrm.org` public demo by default
+## Privacy
 
-## Settings
+The plugin sends the coordinates of your points to the route source that you choose. A route that you export to HTML loads its map from OpenStreetMap when you open the file.
 
-Open **Plugins → Routing Plan → Settings** to configure:
-- Engine preference (Valhalla / OSRM)
-- Valhalla and OSRM endpoint URLs
-- Default costing mode
-- Instruction language
-- Units (kilometers / miles)
-- Request timeout
-- Auto-clear previous route behavior
+## Tests
+
+```bash
+uv run --no-project --with pytest --with openpyxl python -m pytest routing_plan/tests
+```
+
+Some smoke tests need sample files that are not in this repository. Those tests fail with `FileNotFoundError`.
 
 ## License
 

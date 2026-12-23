@@ -37,12 +37,12 @@ cat > plugins.xml << XMLEOF
 <plugins>
   <plugin name="Routing Plan" version="$VERSION">
     <description><![CDATA[
-Turn-by-turn navigation plugin using Valhalla routing engine.
-Load waypoints from CSV/XLSX/GeoJSON/KML, compute routes with 8 costing modes,
-export to HTML/GeoJSON/KML/GeoPackage.
+Routes, isochrones, OD matrix, map matching and elevation profiles.
+Uses NusaRoad for Indonesia, OSRM for the whole world, or your own Valhalla server.
     ]]></description>
     <about><![CDATA[
-QGIS plugin for turn-by-turn navigation using Valhalla.
+Load points from CSV/XLSX/GeoJSON/KML, compute routes with turn-by-turn
+directions, and export to HTML/GeoJSON/KML/GeoPackage.
 Personal & community project. Built for QGIS 4.0+.
     ]]></about>
     <version>$VERSION</version>

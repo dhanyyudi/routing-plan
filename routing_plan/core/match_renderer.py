@@ -30,7 +30,7 @@ def build_attributes_table(response: dict[str, Any]) -> Any:
     for i, edge in enumerate(edges):
         road_class = edge.get("road_class", "")
         speed = edge.get("speed", 0)
-        length = edge.get("length", 0) / 1000.0
+        length = edge.get("length", 0)  # Valhalla sends kilometres.
         names = ", ".join(edge.get("names", []))
 
         feat = QgsFeature()

@@ -125,5 +125,24 @@ def test_import_locate_dialog():
     import routing_plan.ui.locate_dialog  # noqa: F401
 
 
+def test_import_nusaroad_client():
+    import routing_plan.core.nusaroad_client  # noqa: F401
+
+
+def test_import_auth():
+    import routing_plan.core.auth  # noqa: F401
+
+
+def test_import_error_text():
+    import routing_plan.core.error_text  # noqa: F401
+
+
+def test_import_shared_ui():
+    import routing_plan.ui.points  # noqa: F401
+    import routing_plan.ui.tasks  # noqa: F401
+    import routing_plan.ui.theme  # noqa: F401
+    import routing_plan.ui.widgets  # noqa: F401
+
+
 def test_import_i18n():
     import routing_plan.i18n  # noqa: F401

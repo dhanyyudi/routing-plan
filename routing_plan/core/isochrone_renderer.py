@@ -58,7 +58,7 @@ def build_isochrone_layer(response: dict[str, Any], name: str = "Isochrones") ->
         qf.setGeometry(qgs_geom)
 
         metric = props.get("metric", "time")
-        contour_val = (props.get("time") if metric == "time" else props.get("distance")) or 0
+        contour_val = props.get("contour", 0)
         color = props.get("color", "40bf40")
         if color and not color.startswith("#"):
             color = "#" + color
@@ -112,31 +112,21 @@ def build_isochrone_layer(response: dict[str, Any], name: str = "Isochrones") ->
 
 def _build_geometry(geojson_geom: dict[str, Any]) -> Any:
     """Convert a GeoJSON geometry dict to a QgsGeometry."""
-    from qgis.core import QgsGeometry, QgsPolygon, QgsLineString, QgsPointXY
-    from qgis.core import QgsMultiPolygon, QgsMultiLineString
+    from qgis.core import QgsGeometry, QgsLineString, QgsPointXY
+    from qgis.core import QgsMultiLineString
+
+    def rings(polygon):
+        # The first ring is the outline, the others are holes.
+        return [[QgsPointXY(lon, lat) for lon, lat in ring] for ring in polygon]
 
     geom_type = geojson_geom.get("type", "")
     coords = geojson_geom.get("coordinates", [])
 
-    if geom_type == "MultiPolygon":
-        polys = []
-        for polygon_coords in coords:
-            for ring_coords in polygon_coords:
-                points = [QgsPointXY(lon, lat) for lon, lat in ring_coords]
-                if points:
-                    ring = QgsLineString(points)
-                    polys.append(QgsPolygon(ring))
-        if polys:
-            return QgsGeometry(QgsMultiPolygon(polys))
+    if geom_type == "MultiPolygon" and coords:
+        return QgsGeometry.fromMultiPolygonXY([rings(polygon) for polygon in coords])
 
-    elif geom_type == "Polygon":
-        rings = []
-        for ring_coords in coords:
-            points = [QgsPointXY(lon, lat) for lon, lat in ring_coords]
-            if points:
-                rings.append(QgsLineString(points))
-        if rings:
-            return QgsGeometry(QgsPolygon(rings[0]))
+    elif geom_type == "Polygon" and coords:
+        return QgsGeometry.fromPolygonXY(rings(coords))
 
     elif geom_type == "MultiLineString":
         lines = []

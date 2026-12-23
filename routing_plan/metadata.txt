@@ -1,12 +1,14 @@
 [general]
 name=Routing Plan
 qgisMinimumVersion=4.0
-description=Routing, isochrones, OD matrix, map matching, and elevation analysis powered by Valhalla and OSRM. Works globally via OSRM, with deep Valhalla support for Indonesia and any self-hosted Valhalla server.
-about=Plugin for routing waypoints (CSV/XLSX/GeoJSON/KML) with turn-by-turn
-    directions like Google Maps. Supports dual routing engines (Valhalla +
-    OSRM), route optimization, isochrones, OD matrix, map matching,
-    elevation profiles, and snap-to-road utility.
-version=0.2.1
+description=Routes, isochrones, OD matrix, map matching and elevation profiles. Uses NusaRoad for Indonesia, OSRM for the whole world, or your own Valhalla server.
+about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
+    clicks) with turn-by-turn directions. Three route sources: NusaRoad
+    (Indonesia, needs a free API key from https://route.dhanypedia.com),
+    OSRM (whole world) and your own Valhalla server. Also isochrones,
+    OD matrix, map matching, elevation profiles and snap to road.
+    The coordinates of your points go to the route source that you choose.
+version=0.3.0
 author=Dhany Yudi Prasetyo
 email=dhanyyudi.prasetyo@gmail.com
 tracker=https://github.com/dhanyyudi/routing-plan/issues
@@ -16,7 +18,7 @@ category=Plugins
 icon=icons/icon.png
 experimental=True
 deprecated=False
-tags=routing,navigation,valhalla,directions,osm
+tags=routing,navigation,valhalla,osrm,nusaroad,indonesia,isochrone,directions,osm
 hasProcessingProvider=no
 server=False
 
@@ -24,6 +26,26 @@ server=False
 qgisMaximumVersion=4.99
 
 [changelog]
+0.3.0 =
+    - Add NusaRoad as a route source for Indonesia, with vehicle profiles
+      such as van and light truck 4 t. It needs an API key. QGIS stores
+      the key encrypted in its authentication database.
+    - Remove the old default Valhalla server, which no longer exists.
+      Settings with that address change to NusaRoad. The address of your
+      own Valhalla server stays.
+    - New design for all windows and the directions panel, for light and
+      dark QGIS themes, in English and Indonesian.
+    - Windows no longer block the map. You can pick points on the map.
+    - Error messages now tell the cause: wrong key, plan limit, quota,
+      no route, or no connection.
+    - Fix: the OD Matrix, Snap to Road, Map Matching and Elevation
+      windows failed with Valhalla servers.
+    - Fix: isochrones lost the holes in areas and had contour value 0.
+    - Fix: the lengths of matched road segments were 1000 times too small.
+    - Fix: the request timeout in Settings had no effect.
+    - Expansion uses the points that you choose, not fixed points in Jakarta.
+    - Removed: alternates, custom contour colours, and time and distance
+      contours in one request.
 0.2.1 =
     - Fix: replace urllib.request.urlopen in OSRMClient with QGIS's
       QgsBlockingNetworkRequest (same transport ValhallaClient uses).

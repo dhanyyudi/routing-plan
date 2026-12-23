@@ -3,6 +3,7 @@ import os
 from qgis.PyQt.QtGui import QIcon, QAction
 
 from .core import ValhallaNavigatorCore
+from .i18n import tr
 
 
 class ValhallaNavigatorPlugin:
@@ -49,42 +50,38 @@ class ValhallaNavigatorPlugin:
 
         # Compute Route (main dialog) — keep the icon for the toolbar.
         self.compute_route_action = self._make_action(
-            "Compute Route…", self.run, icon=icon,
+            tr("route_title") + "…", self.run, icon=icon,
         )
-        self.compute_route_action.setToolTip(
-            "Open Routing Plan — compute route from waypoints"
-        )
+        self.compute_route_action.setToolTip(tr("toolbar_tip"))
 
         self._add_separator()
 
-        # Feature dialogs — listed in the same order the v0.2.0 plan
-        # numbers them so any future hand-off references line up.
         self.isochrone_action = self._make_action(
-            "Isochrones…", self.open_isochrone,
+            tr("iso_title") + "…", self.open_isochrone,
         )
         self.matrix_action = self._make_action(
-            "OD Matrix…", self.open_matrix,
+            tr("matrix_title") + "…", self.open_matrix,
         )
         self.match_action = self._make_action(
-            "Map Matching…", self.open_match,
+            tr("match_title") + "…", self.open_match,
         )
         self.locate_action = self._make_action(
-            "Snap to Road…", self.open_locate,
+            tr("locate_title") + "…", self.open_locate,
         )
         self.elevation_action = self._make_action(
-            "Elevation Profile…", self.open_elevation,
+            tr("elev_title") + "…", self.open_elevation,
         )
 
         self._add_separator()
 
         self.expansion_action = self._make_action(
-            "Expansion (debug)…", self.open_expansion,
+            tr("exp_title") + "…", self.open_expansion,
         )
 
         self._add_separator()
 
         self.settings_action = self._make_action(
-            "Settings…", self.open_settings,
+            tr("settings_menu") + "…", self.open_settings,
         )
 
         # Toolbar — single button (the main Compute Route action).
@@ -122,30 +119,24 @@ class ValhallaNavigatorPlugin:
 
     def open_isochrone(self):
         from .ui.isochrone_dialog import IsochroneDialog
-        dlg = IsochroneDialog(self.iface, self.core)
-        dlg.exec()
+        self.core.show_dialog(IsochroneDialog)
 
     def open_matrix(self):
         from .ui.matrix_dialog import MatrixDialog
-        dlg = MatrixDialog(self.iface, self.core)
-        dlg.exec()
+        self.core.show_dialog(MatrixDialog)
 
     def open_match(self):
         from .ui.match_dialog import MatchDialog
-        dlg = MatchDialog(self.iface, self.core)
-        dlg.exec()
+        self.core.show_dialog(MatchDialog)
 
     def open_expansion(self):
         from .ui.expansion_dialog import ExpansionDialog
-        dlg = ExpansionDialog(self.iface, self.core)
-        dlg.exec()
+        self.core.show_dialog(ExpansionDialog)
 
     def open_elevation(self):
         from .ui.elevation_dialog import ElevationDialog
-        dlg = ElevationDialog(self.iface, self.core)
-        dlg.exec()
+        self.core.show_dialog(ElevationDialog)
 
     def open_locate(self):
         from .ui.locate_dialog import LocateDialog
-        dlg = LocateDialog(self.iface, self.core)
-        dlg.exec()
+        self.core.show_dialog(LocateDialog)

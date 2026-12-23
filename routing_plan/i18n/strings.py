@@ -1,119 +1,284 @@
+"""Interface text. Both languages must have the same keys."""
+
 ID = {
-    "directions": "Petunjuk Arah",
-    "export_html": "Ekspor HTML",
-    "export_pdf": "Ekspor PDF",
-    "save_gpkg": "Simpan GPKG",
-    "calculating_route": "Menghitung rute…",
+    # ── Umum ──
+    "close": "Tutup",
     "cancel": "Batal",
+    "save": "Simpan",
+    "remove": "Hapus",
+    "clear_all": "Kosongkan",
+    "reset": "Reset",
+    "save_as": "Simpan sebagai…",
+    "file_saved": "Tersimpan: {path}",
+    "save_failed": "File tidak bisa disimpan: {error}",
+    "default_value": "Bawaan",
+    "result_label": "Hasil",
+    "and_more": "… dan {n} lainnya",
+    "open_settings": "Buka Pengaturan",
+    "toolbar_tip": "Routing Plan: hitung rute dari titik-titik Anda",
+
+    # ── Sumber rute ──
+    "engine_label": "Sumber rute",
+    "engine_nusaroad": "NusaRoad",
+    "engine_valhalla": "Server Valhalla",
+    "engine_osrm": "OSRM",
+    "nusaroad_key_needed": "NusaRoad memerlukan API key. Akun Free tidak berbayar. {link}",
+    "valhalla_server_needed": "Alamat server Valhalla belum diisi. {link}",
+    "hint_route_nusaroad": "Jaringan jalan Indonesia, memakai kuota API key Anda.",
+    "hint_route_valhalla": "Memakai server Valhalla yang alamatnya Anda isi di Pengaturan.",
+    "hint_route_osrm": (
+        "Jaringan jalan seluruh dunia. Alamat bawaannya adalah server demo publik "
+        "OSRM, hanya untuk pemakaian ringan."
+    ),
+    "hint_isochrone_nusaroad": "Batas paket Free: 30 menit atau 15 km, dan 2 kontur.",
+    "hint_matrix_nusaroad": (
+        "Batas paket Free: 100 pasangan asal dan tujuan per permintaan, "
+        "misalnya 10 × 10."
+    ),
+    "hint_match_nusaroad": "Di NusaRoad, map matching hanya tersedia di paket Custom API.",
+
+    # ── Kendaraan ──
+    "vehicle_label": "Kendaraan",
+    "mode_car": "Mobil",
+    "mode_auto": "Mobil",
+    "mode_motorcycle": "Motor",
+    "mode_motor-scooter": "Skuter",
+    "mode_motor_scooter": "Skuter",
+    "mode_taxi": "Taksi",
+    "mode_van": "Van",
+    "mode_light-truck-4t": "Truk engkel 4 ton",
+    "mode_truck": "Truk",
+    "mode_bus": "Bus",
+    "mode_bicycle": "Sepeda",
+    "mode_bike": "Sepeda",
+    "mode_pedestrian": "Jalan kaki",
+    "mode_foot": "Jalan kaki",
+    "size_van": "Ukuran tetap: tinggi 2,3 m, lebar 1,9 m, panjang 5,5 m, berat 3,5 t.",
+    "size_light-truck-4t": "Ukuran tetap: tinggi 3,2 m, lebar 2,2 m, panjang 7 m, berat 8 t.",
+    "vehicle_size": "Ukuran truk",
+    "height": "Tinggi",
+    "width": "Lebar",
+    "length": "Panjang",
+    "weight": "Berat",
+    "speed": "Kecepatan",
+    "bike_label": "Sepeda",
+    "bike_road": "Balap",
+    "bike_hybrid": "Hybrid",
+    "bike_cross": "Cross",
+    "bike_mountain": "Gunung",
+    "walk_label": "Jalan kaki",
+    "preference_label": "Preferensi jalan",
+    "shortest": "Pilih jarak terpendek, bukan waktu tercepat",
+    "use_living_streets": "Jalan permukiman",
+    "use_tracks": "Jalan tanah atau kebun",
+    "preference_hint": "0 berarti dihindari, 1 berarti diutamakan.",
+
+    # ── Jendela rute ──
+    "route_title": "Hitung Rute",
+    "route_compute": "Hitung rute",
+    "need_two_points": "Tambahkan minimal 2 titik",
+    "tab_points": "Titik",
+    "tab_vehicle": "Kendaraan",
+    "tab_options": "Opsi",
+    "points_label": "Titik rute",
+    "add_from_map": "Klik di peta",
+    "add_from_file": "Dari file",
+    "add_from_layer": "Dari layer",
+    "col_name": "Nama",
+    "col_lat": "Lat",
+    "col_lon": "Lon",
+    "point_count": "{n} titik",
+    "unnamed_point": "Tanpa nama",
+    "move_up": "Pindah ke atas",
+    "move_down": "Pindah ke bawah",
+    "load_points": "Muat titik",
+    "layer_label": "Layer:",
+    "points_file_filter": "File titik (*.csv *.xlsx *.geojson *.json *.kml)",
+    "load_failed": "Titik tidak bisa dimuat: {error}",
+    "no_vector_layer": "Tidak ada layer yang cocok di proyek ini.",
+    "invalid_points": "Koordinat di baris {rows} tidak valid.",
+    "order_label": "Urutan",
+    "start_from": "Mulai dari",
+    "end_at": "Berakhir di",
+    "roundtrip": "Kembali ke titik awal",
+    "optimize_order": "Cari urutan singgah tercepat",
+    "optimize_nusaroad": "Di NusaRoad, fitur ini hanya tersedia di paket Custom API.",
+    "start_equals_end": (
+        "Titik awal dan akhir sama. Pilih titik lain, atau nyalakan "
+        "“Kembali ke titik awal”."
+    ),
+    "avoid_label": "Hindari",
+    "avoid_motorway": "Jalan tol dan jalan bebas hambatan",
+    "avoid_toll": "Jalan berbayar",
+    "avoid_ferry": "Feri",
+    "avoid_track": "Jalan tanah atau kebun",
+    "avoid_living_street": "Jalan permukiman",
+    "time_label": "Waktu",
+    "time_now": "Sekarang",
+    "time_depart": "Berangkat pada",
+    "time_arrive": "Tiba pada",
+    "outside_title": "Titik di luar Indonesia",
+    "outside_body": (
+        "NusaRoad hanya mencakup Indonesia. Titik ini ada di luar:\n\n{points}\n\n"
+        "Tetap kirim?"
+    ),
+    "reset_tip": "Kosongkan titik dan kembalikan semua pilihan",
+    "preset": "Preset",
+    "preset_save": "Simpan preset…",
+    "preset_load": "Buka preset…",
+    "preset_saved": "Preset tersimpan: {path}",
+    "preset_loaded": "Preset dibuka: {path}",
+    "preset_failed": "Preset gagal: {error}",
+    "tip_link": "☕ Traktir kopi",
+
+    # ── Memilih titik di peta ──
+    "pick_on_map": "Pilih di peta",
+    "pick_hint": "Klik satu titik di peta. Jendela Routing Plan muncul lagi setelahnya.",
+
+    # ── Proses dan kesalahan ──
+    "calculating_route": "Menghitung rute…",
     "route_cancelled": "Perhitungan rute dibatalkan",
     "route_failed": "Gagal menghitung rute",
-    "render_failed": "Gagal merender rute",
-    "no_route_title": "Rute Tidak Ditemukan",
+    "render_failed": "Rute tidak bisa digambar: {error}",
+    "no_route_title": "Rute tidak ditemukan",
     "no_route_message": (
-        "Rute tidak ditemukan antara waypoints yang diberikan.\n\n"
-        "Coba salah satu dari:\n"
-        "1. Pindahkan waypoint sedikit lebih dekat ke jalan utama\n"
-        "2. Ganti costing mode (mis. dari truck ke auto, atau dari "
-        "pedestrian ke bicycle)\n"
-        "3. Pastikan waypoint berada di area dengan akses jalan yang "
-        "tersambung — hindari lokasi di tengah hutan, laut, atau pulau "
-        "tanpa jembatan\n\n"
-        "Detail server:\n{detail}"
+        "Tidak ada rute yang menghubungkan titik-titik ini.\n\n"
+        "Yang bisa dicoba:\n"
+        "1. Geser titik lebih dekat ke jalan utama\n"
+        "2. Ganti jenis kendaraan\n"
+        "3. Pastikan semua titik terhubung jalan, bukan di laut, hutan, atau "
+        "pulau tanpa jembatan dan feri\n\n"
+        "Pesan server:\n{detail}"
     ),
-    "out_of_coverage": "⚠️ Waypoint di luar coverage area. {detail}",
-    "error_with_code": "❌ Error: {message} (code={code})",
-
-    # ── Engine selector ──
-    "engine_label": "Engine:",
-    "engine_valhalla": "Valhalla",
-    "engine_osrm": "OSRM",
-    "osrm_demo_warning_title": "OSRM Public Demo",
-    "osrm_demo_warning_body": (
-        "Anda menggunakan server demo publik OSRM dari project OSRM.\n\n"
-        "Server ini memiliki batasan rate dan hanya untuk penggunaan personal terbatas.\n"
-        "Untuk penggunaan produksi, silakan host instance OSRM sendiri.\n\n"
-        "Lihat: https://project-osrm.org/"
+    "error_no_route": "Rute tidak ditemukan. Geser titik lebih dekat ke jalan. ({detail})",
+    "out_of_coverage": "Ada titik di luar jangkauan data jalan. {detail}",
+    "error_with_code": "{message} (kode {code})",
+    "error_network": "Server tidak bisa dihubungi. Periksa koneksi internet. ({detail})",
+    "error_auth_missing": "API key NusaRoad belum diisi.",
+    "error_auth": "API key NusaRoad salah atau sudah dicabut.",
+    "error_auth_browser_key": (
+        "API key ini hanya berlaku untuk situs web tertentu. Untuk QGIS, buat key "
+        "dengan “Domain diizinkan” kosong."
     ),
-    "feature_unsupported": "{feature} tidak didukung oleh engine {engine}",
+    "error_no_server": "Alamat server Valhalla belum diisi.",
+    "error_plan": (
+        "Paket API key Anda tidak mencakup fitur ini. Map matching dan urutan "
+        "tercepat memerlukan paket Custom API."
+    ),
+    "error_too_large": (
+        "Permintaan melebihi batas paket Anda. Kurangi titik, waktu, jarak, atau kontur."
+    ),
+    "error_rate_limited": "Terlalu banyak permintaan. Coba lagi dalam {seconds} detik.",
+    "error_quota": "Kuota API key Anda sudah habis untuk periode ini.",
+    "error_unavailable": "Server sedang tidak tersedia. Coba lagi beberapa menit lagi.",
+    "error_unsupported": "Sumber rute ini tidak punya fitur tersebut.",
 
-    # ── Isochrones (F2) ──
-    "iso_title": "Isochrones",
-    "iso_origin": "Titik Awal",
+    # ── Isochrone ──
+    "iso_title": "Isochrone",
+    "iso_origin": "Titik awal",
     "iso_contours_label": "Kontur",
     "iso_metric_time": "Waktu",
     "iso_metric_distance": "Jarak",
-    "iso_polygons": "Polygon",
-    "iso_denoise": "Denoise",
-    "iso_generalize": "Generalisasi (m)",
-    "iso_compute": "Hitung Isochrones",
-    "iso_pick_on_map": "Pilih dari peta",
-    "iso_pick_active": "Klik peta untuk memilih…",
-    "iso_pick_hint": "Klik di peta untuk menetapkan titik asal isochrone.",
-    "iso_pick_captured": "Titik asal: {lat}, {lon}",
+    "iso_add_contour": "Tambah kontur",
+    "iso_remove_contour": "Hapus terakhir",
+    "minutes_suffix": " menit",
+    "iso_shape_label": "Bentuk area",
+    "iso_denoise": "Buang area kecil",
+    "iso_generalize": "Sederhanakan garis",
+    "iso_shape_hint": "Nilai 1 hanya menyisakan area terbesar. Nilai 0 menyimpan semuanya.",
+    "iso_compute": "Hitung isochrone",
+    "iso_loading": "Menghitung isochrone…",
+    "iso_done": "Isochrone ditambahkan ke peta.",
     "iso_layer_name": "Isochrones",
 
-    # ── OD Matrix (F3) ──
+    # ── OD Matrix ──
     "matrix_title": "OD Matrix",
-    "matrix_sources": "Titik Asal",
-    "matrix_targets": "Titik Tujuan",
-    "matrix_unreachable": "Tidak terjangkau",
+    "matrix_sources": "Titik asal",
+    "matrix_targets": "Titik tujuan",
     "matrix_export_csv": "Ekspor CSV",
-    "matrix_draw_lines": "Gambar garis penghubung",
-    "matrix_compute": "Hitung Matrix",
+    "matrix_draw_lines": "Gambar garis penghubung di peta",
+    "matrix_compute": "Hitung matrix",
     "matrix_loading": "Menghitung matrix…",
-    "matrix_no_sources": "Minimal satu titik asal diperlukan",
-    "matrix_no_targets": "Minimal satu titik tujuan diperlukan",
-    "matrix_delete_selected": "Hapus terpilih",
-    "matrix_no_selection": "Pilih baris terlebih dahulu untuk dihapus.",
+    "matrix_done": "{n} pasangan dihitung. Tabelnya ada di panel Layers.",
+    "matrix_no_sources": "Tambahkan minimal satu titik asal.",
+    "matrix_no_targets": "Tambahkan minimal satu titik tujuan.",
 
-    # ── Map Matching (F4) ──
+    # ── Map matching ──
     "match_title": "Map Matching",
-    "match_source_layer": "Dari layer QGIS",
-    "match_source_csv": "Dari file CSV",
-    "match_source_polyline": "Dari encoded polyline",
-    "match_shape_match": "Shape match",
-    "match_compute": "Cocokkan Trace",
-    "match_with_attributes": "Ambil atribut edge",
-    "match_confidence": "Confidence: {conf}%",
-    "match_loading": "Mencocokkan trace ke jalan…",
-    "match_attributes_layer": "Atribut Match",
+    "match_source_label": "Jejak GPS",
+    "match_shape_match": "Cara mencocokkan",
+    "match_walk_or_snap": "Otomatis",
+    "match_map_snap": "Tempel ke jalan",
+    "match_edge_walk": "Ikuti persis",
+    "match_shape_hint": (
+        "Pakai “Ikuti persis” hanya untuk jejak yang berasal dari hasil rute."
+    ),
+    "match_compute": "Cocokkan jejak",
+    "match_with_attributes": "Ambil atribut ruas jalan",
+    "match_confidence": "Jejak dicocokkan. Tingkat keyakinan {conf}%.",
+    "match_done": "Jejak dicocokkan.",
+    "match_loading": "Mencocokkan jejak ke jalan…",
 
-    # ── Expansion (F5) ──
+    # ── Sumber garis ──
+    "trace_route": "Rute terakhir",
+    "trace_layer": "Layer",
+    "trace_file": "File",
+    "trace_polyline": "Polyline",
+    "trace_empty": "Data garis memerlukan minimal 2 titik.",
+    "trace_no_route": "Belum ada rute. Hitung rute dulu.",
+    "choose_file": "Pilih file…",
+    "polyline_placeholder": "Tempel encoded polyline (presisi 6)",
+    "polyline_invalid": "Polyline tidak bisa dibaca. Gunakan presisi 6.",
+
+    # ── Expansion ──
     "exp_title": "Expansion (Debug)",
-    "exp_action": "Aksi",
-    "exp_skip_opposites": "Skip opposites",
-    "exp_properties_label": "Properties",
-    "exp_compute": "Hitung Expansion",
+    "exp_action": "Jenis pencarian",
+    "exp_action_route": "Rute",
+    "exp_action_isochrone": "Isochrone 15 menit",
+    "exp_action_sources_to_targets": "Matrix",
+    "exp_destination": "Titik tujuan",
+    "exp_skip_opposites": "Lewati arah sebaliknya",
+    "exp_properties_label": "Atribut",
+    "exp_compute": "Hitung expansion",
     "exp_loading": "Menghitung expansion…",
-    "exp_layer_name": "Expansion",
+    "exp_done": "Expansion ditambahkan ke peta.",
 
-    # ── Elevation (F6) ──
+    # ── Elevasi ──
     "elev_title": "Profil Elevasi",
-    "elev_source_route": "Rute terakhir",
-    "elev_source_layer": "Dari layer garis QGIS",
-    "elev_source_polyline": "Dari encoded polyline",
-    "elev_resample": "Resample jarak (m)",
-    "elev_compute": "Hitung Elevasi",
-    "elev_ascent": "Total tanjakan",
-    "elev_descent": "Total turunan",
+    "elev_source_label": "Garis",
+    "elev_resample": "Jarak antar sampel",
+    "elev_no_resample": "Setiap titik garis",
+    "elev_compute": "Hitung elevasi",
     "elev_export_csv": "Ekspor CSV",
     "elev_loading": "Menghitung elevasi…",
-    "elev_layer_name": "Elevasi",
+    "elev_done": "Elevasi dihitung. Tabelnya ada di panel Layers.",
 
-    # ── Snap / Locate (F7) ──
+    # ── Snap to Road ──
     "locate_title": "Snap to Road",
-    "locate_input_label": "Titik input",
-    "locate_pick_on_map": "Pilih dari peta",
-    "locate_pick_active": "Klik peta untuk memilih…",
-    "locate_pick_hint": "Klik di peta untuk menetapkan titik.",
-    "locate_pick_captured": "Titik: {lat}, {lon}",
+    "locate_input_label": "Titik",
     "locate_count": "Jumlah hasil",
-    "locate_compute": "Lokasi",
-    "locate_no_results": "Tidak ada jalan terdekat",
+    "col_distance": "Jarak",
+    "col_road_class": "Kelas jalan",
+    "locate_compute": "Cari jalan",
+    "locate_no_results": "Tidak ada jalan di dekat titik ini.",
+    "locate_done": "{n} jalan ditemukan.",
     "locate_loading": "Mencari jalan terdekat…",
-    "locate_layer_name": "Titik Tersnap",
-    "locate_input_layer": "Titik Input",
 
+    # ── Panel petunjuk arah ──
+    "directions": "Petunjuk Arah",
+    "route_summary": "{points} titik · {legs} segmen",
+    "export_label": "Ekspor",
+    "export_html_tip": "Halaman HTML dengan peta interaktif",
+    "export_geojson_tip": "Rute dan manuver sebagai GeoJSON",
+    "export_kml_tip": "Rute dan manuver sebagai KML",
+    "export_gpkg_tip": "Layer rute dan manuver sebagai GeoPackage",
+    "archive": "Arsipkan",
+    "archive_tip": "Simpan rute ini di grup layer sendiri, supaya tidak diganti rute berikutnya",
+    "archive_name": "Nama grup:",
+    "archive_empty": "Belum ada rute untuk diarsipkan.",
+    "archive_done": "Rute diarsipkan sebagai “{name}”.",
+    "clear_route": "Hapus rute",
+    "clear_route_tip": "Hapus rute ini dari peta dan tutup panel",
     "html_saved": "HTML tersimpan: {path}",
     "geojson_saved": "GeoJSON tersimpan: {path}",
     "kml_saved": "KML tersimpan: {path}",
@@ -123,142 +288,320 @@ ID = {
     "export_kml_failed": "Gagal ekspor KML: {error}",
     "export_gpkg_failed": "Gagal ekspor GPKG: {error}",
     "layer_not_available": "Layer rute tidak tersedia untuk ekspor",
-    "settings_title": "Pengaturan Routing Plan",
-    "settings_saved": "Pengaturan disimpan",
-    "endpoint_url": "Endpoint URL:",
-    "default_costing": "Default Costing:",
-    "language": "Bahasa Instruksi:",
-    "units": "Units:",
-    "timeout": "Timeout:",
-    "auto_clear_previous": "Auto-clear previous route before Compute",
-    "privacy_notice": (
-        "⚠️ Koordinat waypoint akan dikirim ke server Valhalla untuk routing.\n"
-        "Pengaturan disimpan otomatis saat dialog ditutup."
-    ),
-    "reset_default": "Reset ke Default",
-    "seconds_suffix": " detik",
-    "save_as": "Simpan sebagai…",
     "html_filter": "HTML (*.html)",
     "geojson_filter": "GeoJSON (*.geojson)",
     "kml_filter": "KML (*.kml)",
     "gpkg_filter": "GeoPackage (*.gpkg)",
+
+    # ── Pengaturan ──
+    "settings_menu": "Pengaturan",
+    "settings_title": "Pengaturan Routing Plan",
+    "settings_saved": "Pengaturan disimpan",
+    "key_label": "API key NusaRoad",
+    "key_hint": (
+        "Buat key di {link} dan kosongkan “Domain diizinkan”. QGIS menyimpannya "
+        "terenkripsi, dan bisa meminta master password Anda."
+    ),
+    "key_link": "halaman API key",
+    "key_stored": "Key sudah tersimpan. Isi untuk menggantinya.",
+    "key_remove": "Hapus key",
+    "key_not_saved": (
+        "API key tidak tersimpan karena penyimpanan autentikasi QGIS terkunci. "
+        "Isi master password QGIS, lalu coba lagi."
+    ),
+    "valhalla_url": "Alamat server Valhalla",
+    "valhalla_hint": "Server Valhalla milik Anda sendiri. Semua fitur plugin tersedia di sini.",
+    "osrm_url": "Alamat server OSRM",
+    "osrm_hint": "Kosongkan untuk memakai server demo publik OSRM.",
+    "language": "Bahasa petunjuk arah",
+    "units": "Satuan jarak",
+    "units_km": "Kilometer",
+    "units_miles": "Mil",
+    "timeout": "Batas waktu permintaan",
+    "seconds_suffix": " detik",
+    "auto_clear_previous": "Ganti hasil sebelumnya saat menghitung lagi",
+    "privacy_notice": "Koordinat titik Anda dikirim ke sumber rute yang dipilih.",
+    "reset_default": "Kembalikan bawaan",
 }
 
 EN = {
-    "directions": "Directions",
-    "export_html": "Export HTML",
-    "export_pdf": "Export PDF",
-    "save_gpkg": "Save GPKG",
-    "calculating_route": "Calculating route…",
+    # ── General ──
+    "close": "Close",
     "cancel": "Cancel",
+    "save": "Save",
+    "remove": "Remove",
+    "clear_all": "Clear",
+    "reset": "Reset",
+    "save_as": "Save as…",
+    "file_saved": "Saved: {path}",
+    "save_failed": "Could not save the file: {error}",
+    "default_value": "Default",
+    "result_label": "Result",
+    "and_more": "… and {n} more",
+    "open_settings": "Open Settings",
+    "toolbar_tip": "Routing Plan: compute a route from your points",
+
+    # ── Route source ──
+    "engine_label": "Route source",
+    "engine_nusaroad": "NusaRoad",
+    "engine_valhalla": "Valhalla server",
+    "engine_osrm": "OSRM",
+    "nusaroad_key_needed": "NusaRoad needs an API key. A Free account costs nothing. {link}",
+    "valhalla_server_needed": "No Valhalla server address is set. {link}",
+    "hint_route_nusaroad": "Roads in Indonesia. Uses the quota of your API key.",
+    "hint_route_valhalla": "Uses the Valhalla server that you set in Settings.",
+    "hint_route_osrm": (
+        "Roads of the whole world. The default address is the public OSRM demo "
+        "server, for light use only."
+    ),
+    "hint_isochrone_nusaroad": "Free plan limits: 30 minutes or 15 km, and 2 contours.",
+    "hint_matrix_nusaroad": (
+        "Free plan limit: 100 origin and destination pairs per request, "
+        "for example 10 × 10."
+    ),
+    "hint_match_nusaroad": "On NusaRoad, map matching is only in the Custom API plan.",
+
+    # ── Vehicle ──
+    "vehicle_label": "Vehicle",
+    "mode_car": "Car",
+    "mode_auto": "Car",
+    "mode_motorcycle": "Motorcycle",
+    "mode_motor-scooter": "Scooter",
+    "mode_motor_scooter": "Scooter",
+    "mode_taxi": "Taxi",
+    "mode_van": "Van",
+    "mode_light-truck-4t": "Light truck 4 t",
+    "mode_truck": "Truck",
+    "mode_bus": "Bus",
+    "mode_bicycle": "Bicycle",
+    "mode_bike": "Bicycle",
+    "mode_pedestrian": "Walking",
+    "mode_foot": "Walking",
+    "size_van": "Fixed size: height 2.3 m, width 1.9 m, length 5.5 m, weight 3.5 t.",
+    "size_light-truck-4t": "Fixed size: height 3.2 m, width 2.2 m, length 7 m, weight 8 t.",
+    "vehicle_size": "Truck size",
+    "height": "Height",
+    "width": "Width",
+    "length": "Length",
+    "weight": "Weight",
+    "speed": "Speed",
+    "bike_label": "Bicycle",
+    "bike_road": "Road",
+    "bike_hybrid": "Hybrid",
+    "bike_cross": "Cross",
+    "bike_mountain": "Mountain",
+    "walk_label": "Walking",
+    "preference_label": "Road preferences",
+    "shortest": "Prefer the shortest distance over the fastest time",
+    "use_living_streets": "Living streets",
+    "use_tracks": "Tracks",
+    "preference_hint": "0 means avoid, 1 means prefer.",
+
+    # ── Route window ──
+    "route_title": "Compute Route",
+    "route_compute": "Compute route",
+    "need_two_points": "Add at least 2 points",
+    "tab_points": "Points",
+    "tab_vehicle": "Vehicle",
+    "tab_options": "Options",
+    "points_label": "Route points",
+    "add_from_map": "Click on map",
+    "add_from_file": "From file",
+    "add_from_layer": "From layer",
+    "col_name": "Name",
+    "col_lat": "Lat",
+    "col_lon": "Lon",
+    "point_count": "{n} points",
+    "unnamed_point": "Unnamed",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "load_points": "Load points",
+    "layer_label": "Layer:",
+    "points_file_filter": "Point files (*.csv *.xlsx *.geojson *.json *.kml)",
+    "load_failed": "Could not load the points: {error}",
+    "no_vector_layer": "This project has no suitable layer.",
+    "invalid_points": "The coordinates in row {rows} are not valid.",
+    "order_label": "Order",
+    "start_from": "Start from",
+    "end_at": "End at",
+    "roundtrip": "Return to the start point",
+    "optimize_order": "Find the fastest order of stops",
+    "optimize_nusaroad": "On NusaRoad, this is only in the Custom API plan.",
+    "start_equals_end": (
+        "The start and end points are the same. Choose another point, or turn on "
+        "“Return to the start point”."
+    ),
+    "avoid_label": "Avoid",
+    "avoid_motorway": "Motorways",
+    "avoid_toll": "Toll roads",
+    "avoid_ferry": "Ferries",
+    "avoid_track": "Tracks",
+    "avoid_living_street": "Living streets",
+    "time_label": "Time",
+    "time_now": "Now",
+    "time_depart": "Depart at",
+    "time_arrive": "Arrive by",
+    "outside_title": "Points outside Indonesia",
+    "outside_body": (
+        "NusaRoad covers Indonesia only. These points are outside:\n\n{points}\n\n"
+        "Send the request anyway?"
+    ),
+    "reset_tip": "Clear the points and set all choices back to the default",
+    "preset": "Presets",
+    "preset_save": "Save preset…",
+    "preset_load": "Open preset…",
+    "preset_saved": "Preset saved: {path}",
+    "preset_loaded": "Preset opened: {path}",
+    "preset_failed": "Preset failed: {error}",
+    "tip_link": "☕ Buy me a coffee",
+
+    # ── Picking a point ──
+    "pick_on_map": "Pick on map",
+    "pick_hint": "Click one point on the map. The Routing Plan window then opens again.",
+
+    # ── Progress and errors ──
+    "calculating_route": "Calculating route…",
     "route_cancelled": "Route calculation cancelled",
     "route_failed": "Failed to compute route",
-    "render_failed": "Failed to render route",
-    "no_route_title": "No Route Found",
+    "render_failed": "Could not draw the route: {error}",
+    "no_route_title": "No route found",
     "no_route_message": (
-        "No route could be found between the given waypoints.\n\n"
-        "Try one of the following:\n"
-        "1. Move the waypoint slightly closer to a main road\n"
-        "2. Change costing mode (e.g. from truck to auto, or from "
-        "pedestrian to bicycle)\n"
-        "3. Ensure waypoints are in areas with connected road access — "
-        "avoid locations in the middle of forests, sea, or islands "
-        "without bridges\n\n"
-        "Server detail:\n{detail}"
+        "No route connects these points.\n\n"
+        "Things to try:\n"
+        "1. Move the points closer to a main road\n"
+        "2. Choose another vehicle\n"
+        "3. Make sure that roads connect all points, and that none is in the sea, "
+        "in a forest, or on an island without a bridge or ferry\n\n"
+        "Server message:\n{detail}"
     ),
-    "out_of_coverage": "⚠️ Waypoint outside coverage area. {detail}",
-    "error_with_code": "❌ Error: {message} (code={code})",
-    # ── Engine selector ──
-    "engine_label": "Engine:",
-    "engine_valhalla": "Valhalla",
-    "engine_osrm": "OSRM",
-    "osrm_demo_warning_title": "OSRM Public Demo",
-    "osrm_demo_warning_body": (
-        "You are using the public OSRM demo server provided by the OSRM project.\n\n"
-        "This server has rate limits and is intended for limited personal use only.\n"
-        "For production use, please host your own OSRM instance.\n\n"
-        "See: https://project-osrm.org/"
+    "error_no_route": "No route found. Move the points closer to a road. ({detail})",
+    "out_of_coverage": "A point is outside the area of the road data. {detail}",
+    "error_with_code": "{message} (code {code})",
+    "error_network": "Could not reach the server. Check your internet connection. ({detail})",
+    "error_auth_missing": "No NusaRoad API key is set.",
+    "error_auth": "The NusaRoad API key is wrong or revoked.",
+    "error_auth_browser_key": (
+        "This API key works only for some websites. For QGIS, create a key with "
+        "“Allowed domains” empty."
     ),
-    "feature_unsupported": "{feature} is not supported by the {engine} engine",
+    "error_no_server": "No Valhalla server address is set.",
+    "error_plan": (
+        "The plan of your API key does not include this feature. Map matching and "
+        "the fastest order of stops need the Custom API plan."
+    ),
+    "error_too_large": (
+        "The request is over the limits of your plan. Use fewer points or contours, "
+        "or a shorter time or distance."
+    ),
+    "error_rate_limited": "Too many requests. Try again in {seconds} seconds.",
+    "error_quota": "The quota of your API key is used up for this period.",
+    "error_unavailable": "The server is not available now. Try again in a few minutes.",
+    "error_unsupported": "This route source does not have that feature.",
 
-    # ── Isochrones (F2) ──
+    # ── Isochrones ──
     "iso_title": "Isochrones",
     "iso_origin": "Origin",
     "iso_contours_label": "Contours",
     "iso_metric_time": "Time",
     "iso_metric_distance": "Distance",
-    "iso_polygons": "Polygons",
-    "iso_denoise": "Denoise",
-    "iso_generalize": "Generalize (m)",
-    "iso_compute": "Compute Isochrones",
-    "iso_pick_on_map": "Pick on map",
-    "iso_pick_active": "Click the map to pick…",
-    "iso_pick_hint": "Click the map to set the isochrone origin.",
-    "iso_pick_captured": "Origin captured: {lat}, {lon}",
+    "iso_add_contour": "Add contour",
+    "iso_remove_contour": "Remove last",
+    "minutes_suffix": " min",
+    "iso_shape_label": "Area shape",
+    "iso_denoise": "Remove small areas",
+    "iso_generalize": "Simplify lines",
+    "iso_shape_hint": "1 keeps only the largest area. 0 keeps all areas.",
+    "iso_compute": "Compute isochrones",
+    "iso_loading": "Computing isochrones…",
+    "iso_done": "The isochrones are on the map.",
     "iso_layer_name": "Isochrones",
 
-    # ── OD Matrix (F3) ──
+    # ── OD Matrix ──
     "matrix_title": "OD Matrix",
     "matrix_sources": "Origins",
     "matrix_targets": "Destinations",
-    "matrix_unreachable": "Unreachable",
     "matrix_export_csv": "Export CSV",
-    "matrix_draw_lines": "Draw connecting lines",
-    "matrix_compute": "Compute Matrix",
+    "matrix_draw_lines": "Draw connecting lines on the map",
+    "matrix_compute": "Compute matrix",
     "matrix_loading": "Computing matrix…",
-    "matrix_no_sources": "At least one origin required",
-    "matrix_no_targets": "At least one destination required",
-    "matrix_delete_selected": "Delete selected",
-    "matrix_no_selection": "Select one or more rows first to delete.",
+    "matrix_done": "{n} pairs computed. The table is in the Layers panel.",
+    "matrix_no_sources": "Add at least one origin.",
+    "matrix_no_targets": "Add at least one destination.",
 
-    # ── Map Matching (F4) ──
+    # ── Map matching ──
     "match_title": "Map Matching",
-    "match_source_layer": "From QGIS layer",
-    "match_source_csv": "From CSV file",
-    "match_source_polyline": "From encoded polyline",
-    "match_shape_match": "Shape match",
-    "match_compute": "Match Trace",
-    "match_with_attributes": "Fetch edge attributes",
-    "match_confidence": "Confidence: {conf}%",
-    "match_loading": "Matching trace to roads…",
-    "match_attributes_layer": "Match Attributes",
+    "match_source_label": "GPS trace",
+    "match_shape_match": "Matching method",
+    "match_walk_or_snap": "Automatic",
+    "match_map_snap": "Snap to roads",
+    "match_edge_walk": "Follow exactly",
+    "match_shape_hint": "Use “Follow exactly” only for a trace that comes from a route.",
+    "match_compute": "Match trace",
+    "match_with_attributes": "Get road segment attributes",
+    "match_confidence": "Trace matched. Confidence {conf}%.",
+    "match_done": "Trace matched.",
+    "match_loading": "Matching the trace to roads…",
 
-    # ── Expansion (F5) ──
+    # ── Line sources ──
+    "trace_route": "Last route",
+    "trace_layer": "Layer",
+    "trace_file": "File",
+    "trace_polyline": "Polyline",
+    "trace_empty": "The line needs at least 2 points.",
+    "trace_no_route": "There is no route yet. Compute a route first.",
+    "choose_file": "Choose file…",
+    "polyline_placeholder": "Paste an encoded polyline (precision 6)",
+    "polyline_invalid": "Could not read the polyline. Use precision 6.",
+
+    # ── Expansion ──
     "exp_title": "Expansion (Debug)",
-    "exp_action": "Action",
-    "exp_skip_opposites": "Skip opposites",
-    "exp_properties_label": "Properties",
-    "exp_compute": "Compute Expansion",
+    "exp_action": "Search type",
+    "exp_action_route": "Route",
+    "exp_action_isochrone": "15-minute isochrone",
+    "exp_action_sources_to_targets": "Matrix",
+    "exp_destination": "Destination",
+    "exp_skip_opposites": "Skip opposite directions",
+    "exp_properties_label": "Attributes",
+    "exp_compute": "Compute expansion",
     "exp_loading": "Computing expansion…",
-    "exp_layer_name": "Expansion",
+    "exp_done": "The expansion is on the map.",
 
-    # ── Elevation (F6) ──
+    # ── Elevation ──
     "elev_title": "Elevation Profile",
-    "elev_source_route": "Last computed route",
-    "elev_source_layer": "From QGIS line layer",
-    "elev_source_polyline": "From encoded polyline",
-    "elev_resample": "Resample distance (m)",
-    "elev_compute": "Compute Elevation",
-    "elev_ascent": "Total ascent",
-    "elev_descent": "Total descent",
+    "elev_source_label": "Line",
+    "elev_resample": "Distance between samples",
+    "elev_no_resample": "Each point of the line",
+    "elev_compute": "Compute elevation",
     "elev_export_csv": "Export CSV",
     "elev_loading": "Computing elevation…",
-    "elev_layer_name": "Elevation",
+    "elev_done": "Elevation computed. The table is in the Layers panel.",
 
-    # ── Snap / Locate (F7) ──
+    # ── Snap to Road ──
     "locate_title": "Snap to Road",
-    "locate_input_label": "Input point",
-    "locate_pick_on_map": "Pick on map",
-    "locate_pick_active": "Click the map to pick…",
-    "locate_pick_hint": "Click the map to set the point.",
-    "locate_pick_captured": "Point captured: {lat}, {lon}",
+    "locate_input_label": "Point",
     "locate_count": "Number of results",
-    "locate_compute": "Locate",
-    "locate_no_results": "No nearby road found",
-    "locate_loading": "Locating nearest road…",
-    "locate_layer_name": "Snapped Points",
-    "locate_input_layer": "Input Point",
+    "col_distance": "Distance",
+    "col_road_class": "Road class",
+    "locate_compute": "Find roads",
+    "locate_no_results": "There is no road near this point.",
+    "locate_done": "Roads found: {n}.",
+    "locate_loading": "Finding the nearest roads…",
 
+    # ── Directions panel ──
+    "directions": "Directions",
+    "route_summary": "Points: {points} · Legs: {legs}",
+    "export_label": "Export",
+    "export_html_tip": "HTML page with an interactive map",
+    "export_geojson_tip": "Route and maneuvers as GeoJSON",
+    "export_kml_tip": "Route and maneuvers as KML",
+    "export_gpkg_tip": "Route and maneuver layers as GeoPackage",
+    "archive": "Archive",
+    "archive_tip": "Keep this route in its own layer group, so that the next route does not replace it",
+    "archive_name": "Group name:",
+    "archive_empty": "There is no route to archive.",
+    "archive_done": "Route archived as “{name}”.",
+    "clear_route": "Remove route",
+    "clear_route_tip": "Remove this route from the map and close the panel",
     "html_saved": "HTML saved: {path}",
     "geojson_saved": "GeoJSON saved: {path}",
     "kml_saved": "KML saved: {path}",
@@ -268,23 +611,38 @@ EN = {
     "export_kml_failed": "Failed to export KML: {error}",
     "export_gpkg_failed": "Failed to export GPKG: {error}",
     "layer_not_available": "Route layer not available for export",
-    "settings_title": "Routing Plan Settings",
-    "settings_saved": "Settings saved",
-    "endpoint_url": "Endpoint URL:",
-    "default_costing": "Default Costing:",
-    "language": "Instruction Language:",
-    "units": "Units:",
-    "timeout": "Timeout:",
-    "auto_clear_previous": "Auto-clear previous route before Compute",
-    "privacy_notice": (
-        "⚠️ Waypoint coordinates will be sent to the Valhalla server for routing.\n"
-        "Settings are saved automatically when the dialog closes."
-    ),
-    "reset_default": "Reset to Default",
-    "seconds_suffix": " sec",
-    "save_as": "Save as…",
     "html_filter": "HTML (*.html)",
     "geojson_filter": "GeoJSON (*.geojson)",
     "kml_filter": "KML (*.kml)",
     "gpkg_filter": "GeoPackage (*.gpkg)",
+
+    # ── Settings ──
+    "settings_menu": "Settings",
+    "settings_title": "Routing Plan Settings",
+    "settings_saved": "Settings saved",
+    "key_label": "NusaRoad API key",
+    "key_hint": (
+        "Create a key on the {link} and leave “Allowed domains” empty. QGIS stores "
+        "it encrypted, and can ask for your master password."
+    ),
+    "key_link": "API keys page",
+    "key_stored": "A key is stored. Type here to replace it.",
+    "key_remove": "Remove key",
+    "key_not_saved": (
+        "The API key was not saved, because the QGIS authentication storage is "
+        "locked. Enter the QGIS master password, then try again."
+    ),
+    "valhalla_url": "Valhalla server address",
+    "valhalla_hint": "Your own Valhalla server. All plugin features work with it.",
+    "osrm_url": "OSRM server address",
+    "osrm_hint": "Leave this empty to use the public OSRM demo server.",
+    "language": "Language of directions",
+    "units": "Distance units",
+    "units_km": "Kilometres",
+    "units_miles": "Miles",
+    "timeout": "Request timeout",
+    "seconds_suffix": " s",
+    "auto_clear_previous": "Replace the previous result when you compute again",
+    "privacy_notice": "The coordinates of your points go to the route source that you choose.",
+    "reset_default": "Restore defaults",
 }
