@@ -1,6 +1,6 @@
 # Routing Plan — QGIS Plugin
 
-Routes with turn-by-turn directions, isochrones, OD matrix and map matching for **QGIS 4.0+**.
+Routes with turn-by-turn directions, isochrones, OD matrix and map matching for **QGIS 3.44 LTR and QGIS 4**.
 
 <img src="routing_plan/icons/icon.svg" width="64" height="64" alt="Routing Plan icon">
 
@@ -58,8 +58,10 @@ The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. I
 ```bash
 git clone git@github.com:dhanyyudi/routing-plan.git
 ln -s "$(pwd)/routing-plan/routing_plan" \
-  ~/Library/Application\ Support/QGIS/QGIS4/profiles/default/python/plugins/routing_plan
+  ~/Library/Application\ Support/QGIS/QGIS3/profiles/default/python/plugins/routing_plan
 ```
+
+For QGIS 4, replace `QGIS3` with `QGIS4`. The code must work with both PyQt5 and PyQt6: import Qt from `qgis.PyQt`, and write enums with their full name, for example `Qt.AlignmentFlag.AlignLeft`.
 
 ## Set up NusaRoad
 

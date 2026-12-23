@@ -122,6 +122,36 @@ class TestOrder:
         assert self._names(1, 0, True) == "10231"
 
 
+class TestExportNames:
+    RESPONSE = {"trip": {
+        "locations": [{"name": "Toko A & B </script>"}, {"name": "<Gudang>"}],
+        "legs": [{
+            "shape": "_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI", "summary": {"length": 1, "time": 60},
+            "maneuvers": [{"instruction": "Belok ke Jalan A & B.", "begin_shape_index": 0,
+                           "street_names": ["Jalan A & B"]}],
+        }],
+    }}
+
+    def test_kml_is_valid(self, tmp_path):
+        from xml.etree import ElementTree
+        from routing_plan.core.exporter import export_kml
+        root = ElementTree.parse(export_kml(self.RESPONSE, str(tmp_path / "r.kml"))).getroot()
+        names = [e.text for e in root.iter("{http://www.opengis.net/kml/2.2}name")]
+        assert "Leg 1: Toko A & B </script> → <Gudang>" in names
+
+    def test_html_is_escaped(self, tmp_path):
+        from routing_plan.core.exporter import export_html
+        page = Path(export_html(self.RESPONSE, str(tmp_path / "r.html"))).read_text(encoding="utf-8")
+        assert "Belok ke Jalan A &amp; B." in page
+        assert "A & B </script>" not in page
+
+
+def test_metadata_covers_qgis_3_and_4():
+    text = (ROOT / "metadata.txt").read_text(encoding="utf-8")
+    assert "\nqgisMinimumVersion=3.44\n" in text
+    assert "\nqgisMaximumVersion=4.99\n" in text
+
+
 def test_every_translation_key_exists():
     from routing_plan.i18n.strings import EN
     used = set()

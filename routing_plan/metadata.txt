@@ -1,6 +1,6 @@
 [general]
 name=Routing Plan
-qgisMinimumVersion=4.0
+qgisMinimumVersion=3.44
 description=Routes, isochrones, OD matrix, map matching and elevation profiles. Uses NusaRoad for Indonesia, OSRM for the whole world, or your own Valhalla server.
 about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     clicks) with turn-by-turn directions. Three route sources: NusaRoad
@@ -22,11 +22,12 @@ tags=routing,navigation,valhalla,osrm,nusaroad,indonesia,isochrone,directions,os
 hasProcessingProvider=no
 server=False
 
-# Legacy: remove after QGIS 4 plugin repo migration
+# Without this line the maximum is 3.99, and QGIS 4 refuses the plugin
 qgisMaximumVersion=4.99
 
 [changelog]
 0.3.0 =
+    - The plugin now also works in QGIS 3.44 LTR, not only in QGIS 4.
     - Add NusaRoad as a route source for Indonesia, with vehicle profiles
       such as van and light truck 4 t. It needs an API key. QGIS stores
       the key encrypted in its authentication database.
@@ -43,6 +44,8 @@ qgisMaximumVersion=4.99
     - Fix: isochrones lost the holes in areas and had contour value 0.
     - Fix: the lengths of matched road segments were 1000 times too small.
     - Fix: the request timeout in Settings had no effect.
+    - Fix: Excel files now load in QGIS installations without openpyxl.
+    - Fix: KML and HTML exports broke when a name contained & or <.
     - Expansion uses the points that you choose, not fixed points in Jakarta.
     - Removed: alternates, custom contour colours, and time and distance
       contours in one request.

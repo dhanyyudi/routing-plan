@@ -1,5 +1,6 @@
 import json
 import os
+from html import escape
 from string import Template
 from typing import Any
 
@@ -49,7 +50,8 @@ def export_html(response, output_path, template_path=None):
         length_km=str(summary["length_km"]),
         time_min=str(summary["time_min"]),
         maneuver_rows=_build_maneuver_rows_html(rows),
-        geojson_data=json.dumps(geojson_data),
+        # A name with "</script>" would end the script of the page.
+        geojson_data=json.dumps(geojson_data).replace("</", "<\\/"),
         route_bounds=_get_bounds(response),
     )
 
@@ -92,7 +94,7 @@ def export_kml(response, output_path):
 
         lines.extend([
             "    <Placemark>",
-            f"      <name>Leg {i + 1}: {from_name} → {to_name}</name>",
+            f"      <name>Leg {i + 1}: {escape(str(from_name))} → {escape(str(to_name))}</name>",
             f"      <description>Distance: {length_val:.2f} km | Time: {s.get('time', 0) / 60:.1f} min</description>",
             "      <LineString>",
             f"        <coordinates>{coord_str}</coordinates>",
@@ -110,7 +112,7 @@ def export_kml(response, output_path):
             lat, lon = coords[idx]
             lines.extend([
                 "    <Placemark>",
-                f"      <name>Maneuver {m_idx}_{n}: {m.get('instruction', '')}</name>",
+                f"      <name>Maneuver {m_idx}_{n}: {escape(m.get('instruction', ''))}</name>",
                 "      <Point>",
                 f"        <coordinates>{lon},{lat},0</coordinates>",
                 "      </Point>",
@@ -225,12 +227,12 @@ def _build_geojson(response):
 def _build_maneuver_rows_html(rows):
     items = []
     for r in rows:
-        street_line = f'<div class="street">{r["street"]}</div>' if r["street"] else ""
+        street_line = f'<div class="street">{escape(r["street"])}</div>' if r["street"] else ""
         items.append(
             f'<div class="maneuver-item">'
             f'<span class="icon">{r["icon"]}</span>'
             f'<div class="maneuver-text">'
-            f'<div class="instruction">{r["instruction"]}</div>'
+            f'<div class="instruction">{escape(r["instruction"])}</div>'
             f'{street_line}'
             f'</div>'
             f'<span class="distance">{r["distance"]}</span>'

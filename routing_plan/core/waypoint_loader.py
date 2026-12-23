@@ -81,11 +81,15 @@ def load_csv(path, lat_col=None, lon_col=None, name_col=None):
     return waypoints
 
 
-def load_xlsx(path, sheet=0, lat_col=None, lon_col=None, name_col=None):
+def _xlsx_rows(path, sheet):
+    """Return the rows of a sheet, the header row first.
+
+    Some QGIS installations have no openpyxl. QGIS then reads the file.
+    """
     try:
         import openpyxl
     except ImportError:
-        raise ImportError("openpyxl is required for XLSX loading")
+        return _xlsx_rows_from_qgis(path, sheet)
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     if isinstance(sheet, int):
         ws = wb.worksheets[sheet]
@@ -93,6 +97,31 @@ def load_xlsx(path, sheet=0, lat_col=None, lon_col=None, name_col=None):
         ws = wb[sheet]
     rows = [[cell.value for cell in row] for row in ws.iter_rows()]
     wb.close()
+    return rows
+
+
+def _xlsx_rows_from_qgis(path, sheet):
+    from qgis.core import QgsVectorLayer
+
+    selector = f"layerid={sheet}" if isinstance(sheet, int) else f"layername={sheet}"
+    layer = QgsVectorLayer(f"{path}|{selector}|option:HEADERS=FORCE", "xlsx", "ogr")
+    if not layer.isValid():
+        raise ValueError(f"Failed to load XLSX: {path}")
+    headers = [field.name() for field in layer.fields()]
+    if not headers:
+        return []
+    rows = [headers]
+    for feature in layer.getFeatures():
+        # An empty cell is a null QVariant, not None, in Qt 5.
+        rows.append([
+            value if isinstance(value, (int, float, str)) else None
+            for value in feature.attributes()
+        ])
+    return rows
+
+
+def load_xlsx(path, sheet=0, lat_col=None, lon_col=None, name_col=None):
+    rows = _xlsx_rows(path, sheet)
     if not rows:
         raise ValueError("XLSX sheet is empty")
     headers = rows[0]
