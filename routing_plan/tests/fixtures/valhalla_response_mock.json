@@ -53,7 +53,7 @@
             ]
           },
           {
-            "type": 12,
+            "type": 10,
             "instruction": "Turn right.",
             "verbal_succinct_transition_instruction": "Turn right onto Jalan M.H. Thamrin.",
             "verbal_pre_transition_instruction": "Turn right onto Jalan M.H. Thamrin.",

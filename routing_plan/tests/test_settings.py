@@ -5,9 +5,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 
 class TestSettingsDefaults:
-    def test_default_endpoint(self):
-        from routing_plan.core.settings import DEFAULT_ENDPOINT
-        assert "valhalla" in DEFAULT_ENDPOINT
+    def test_default_endpoints(self):
+        from routing_plan.core.nusaroad_client import NUSAROAD_ENDPOINT
+        from routing_plan.core.settings import DEFAULT_ENDPOINTS, DEFAULT_ENGINE
+        assert DEFAULT_ENGINE == "nusaroad"
+        assert DEFAULT_ENDPOINTS["nusaroad"] == NUSAROAD_ENDPOINT
+        assert DEFAULT_ENDPOINTS["valhalla"] == "https://valhalla1.openstreetmap.de"
 
     def test_default_costing(self):
         from routing_plan.core.settings import DEFAULT_COSTING

@@ -17,7 +17,7 @@ def mock_qgis_modules():
     for mod_name in [
         "qgis", "qgis.core", "qgis.gui", "qgis.PyQt",
         "qgis.PyQt.QtCore", "qgis.PyQt.QtGui",
-        "qgis.PyQt.QtWidgets", "qgis.PyQt.QtNetwork",
+        "qgis.PyQt.QtWidgets", "qgis.PyQt.QtNetwork", "qgis.PyQt.QtSvg",
     ]:
         old_modules[mod_name] = sys.modules.get(mod_name)
 
@@ -37,6 +37,7 @@ def mock_qgis_modules():
     sys.modules["qgis.PyQt.QtGui"] = qgis.PyQt.QtGui
     sys.modules["qgis.PyQt.QtWidgets"] = qgis.PyQt.QtWidgets
     sys.modules["qgis.PyQt.QtNetwork"] = qgis.PyQt.QtNetwork
+    sys.modules["qgis.PyQt.QtSvg"] = qgis.PyQt.QtSvg
     yield
     for mod_name, old_mod in old_modules.items():
         if old_mod is not None:

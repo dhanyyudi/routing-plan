@@ -1,80 +1,67 @@
-from .valhalla_client import ValhallaClient
+from .instruction_translator import translate_instruction
 from .route_renderer import build_route_layer, build_maneuvers_layer, build_stops_layer
 
 
-def _build_client(engine=None):
-    """Factory: return a client for the given engine, or for the
-    current ``PluginSettings.get_engine()`` value if ``engine`` is
-    ``None``.
-
-    Pass an explicit ``engine`` from feature dialogs whose engine
-    combo is locked (Isochrones, Expansion, Elevation) — that way
-    they always get the right client regardless of what other
-    dialogs have done with the global setting.
-    """
-    from .settings import PluginSettings
-    eng = engine if engine is not None else PluginSettings.get_engine()
-    if eng == "osrm":
-        from .osrm_client import OSRMClient
-        endpoint = PluginSettings.get_endpoint_for("osrm")
-        timeout = PluginSettings.get_timeout()
-        return OSRMClient(endpoint=endpoint, timeout=timeout)
-    else:
-        endpoint = PluginSettings.get_endpoint_for("valhalla")
-        timeout = PluginSettings.get_timeout()
-        return ValhallaClient(endpoint=endpoint, timeout=timeout)
-
-
 def client_for(engine):
-    """Public helper for feature dialogs: build a fresh client for
-    the *specified* engine, independent of the global setting and
-    without mutating ``ValhallaNavigatorCore.client``."""
-    return _build_client(engine)
+    """Build a client for ``engine``. Call this on the main thread: it can
+    ask for the QGIS master password."""
+    from .settings import PluginSettings
+
+    endpoint = PluginSettings.get_endpoint_for(engine)
+    timeout = PluginSettings.get_timeout()
+    if engine == "nusaroad":
+        from . import auth
+        from .nusaroad_client import NusaRoadClient
+        auth.unlock()
+        return NusaRoadClient(
+            endpoint=endpoint, timeout=timeout,
+            authcfg=PluginSettings.get_nusaroad_authcfg() if auth.has_api_key() else "",
+        )
+    if engine == "osrm":
+        from .osrm_client import OSRMClient
+        return OSRMClient(endpoint=endpoint, timeout=timeout)
+    from .valhalla_client import ValhallaClient
+    return ValhallaClient(endpoint=endpoint, timeout=timeout)
 
 
 class ValhallaNavigatorCore:
     def __init__(self, iface):
-        self.iface = iface
         from .settings import PluginSettings
+
+        self.iface = iface
         self._settings = PluginSettings
-        self.client = _build_client()
+        PluginSettings.migrate()
         self.dock = None
+        self._dialogs = {}
         self._last_response = None
+        self._last_lang = "en"
         self._active_task = None
         self._progress_item = None
-        self._progress_bar = None
+        self._error_item = None
 
-    def _rebuild_client(self):
-        """Re-create the client after an engine or endpoint change."""
-        self.client = _build_client()
+    def show_dialog(self, dialog_class):
+        """Show a feature window. Closing it keeps its contents, so a second
+        call opens the same window again.
+
+        The windows are not modal, because the user picks points on the map.
+        """
+        dialog = self._dialogs.get(dialog_class)
+        if dialog is None:
+            dialog = self._dialogs[dialog_class] = dialog_class(self.iface, self)
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
 
     def show_main_dialog(self):
         from ..ui.main_dialog import MainDialog
-        dlg = MainDialog(self.iface, self)
-        dlg.exec()
+        self.show_dialog(MainDialog)
 
-    def show_settings_dialog(self):
+    def show_settings_dialog(self, parent=None):
         from ..i18n import tr
         from ..ui.settings_dialog import SettingsDialog
-        dlg = SettingsDialog(self.iface.mainWindow())
+        dlg = SettingsDialog(parent or self.iface.mainWindow())
         if dlg.exec():
-            self._rebuild_client()
             self.iface.messageBar().pushSuccess("Routing Plan", tr("settings_saved"))
-
-    def _demo_flow(self):
-        import json
-        import os
-
-        fixture_path = os.path.join(
-            os.path.dirname(__file__), "..", "tests", "fixtures", "valhalla_response_mock.json"
-        )
-        try:
-            with open(fixture_path) as f:
-                response = json.load(f)
-            self._on_route_done(response)
-        except Exception as e:
-            from qgis.core import QgsMessageLog, Qgis
-            QgsMessageLog.logMessage(f"Demo flow error: {e}", "Routing Plan", Qgis.Critical)
 
     def compute_route(self, waypoints, costing=None, costing_options=None,
                       directions_options=None, optimized=False, date_time=None):
@@ -86,7 +73,7 @@ class ValhallaNavigatorCore:
 
         task = RouteTask(
             tr("calculating_route"),
-            self.client,
+            client_for(self._settings.get_engine()),
             waypoints,
             costing=costing,
             costing_options=costing_options,
@@ -98,6 +85,8 @@ class ValhallaNavigatorCore:
         task.taskTerminated.connect(lambda: self._on_task_failed(task))
 
         self._active_task = task
+        self._remove_message(self._error_item)
+        self._error_item = None
         self._show_progress()
 
         from qgis.core import QgsApplication
@@ -109,10 +98,10 @@ class ValhallaNavigatorCore:
         from qgis.PyQt.QtWidgets import QProgressBar, QPushButton, QWidget, QHBoxLayout
 
         msg = self.iface.messageBar().createMessage("Routing Plan", tr("calculating_route"))
-        self._progress_bar = QProgressBar()
-        self._progress_bar.setMinimum(0)
-        self._progress_bar.setMaximum(0)
-        self._progress_bar.setFixedWidth(200)
+        progress_bar = QProgressBar()
+        progress_bar.setMinimum(0)
+        progress_bar.setMaximum(0)
+        progress_bar.setFixedWidth(200)
 
         cancel_btn = QPushButton(tr("cancel"))
         cancel_btn.setFixedHeight(24)
@@ -122,23 +111,27 @@ class ValhallaNavigatorCore:
         layout = QHBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
-        layout.addWidget(self._progress_bar)
+        layout.addWidget(progress_bar)
         layout.addWidget(cancel_btn)
 
         msg.layout().addWidget(container)
         self._progress_item = msg
-        self.iface.messageBar().pushWidget(msg, Qgis.Info)
+        self.iface.messageBar().pushWidget(msg, Qgis.MessageLevel.Info)
 
     def _cancel_task(self):
         if self._active_task:
             self._active_task.cancel()
         self._clear_progress()
 
+    def _remove_message(self, item):
+        # The user can close a message. Then Qt deletes it, and a call with it fails.
+        bar = self.iface.messageBar()
+        if item is not None and item in bar.items():
+            bar.popWidget(item)
+
     def _clear_progress(self):
-        if self._progress_item:
-            self.iface.messageBar().popWidget(self._progress_item)
-            self._progress_item = None
-        self._progress_bar = None
+        self._remove_message(self._progress_item)
+        self._progress_item = None
 
     def _on_task_completed(self, task):
         from ..i18n import tr
@@ -185,13 +178,22 @@ class ValhallaNavigatorCore:
         if PluginSettings.get_auto_clear_previous():
             self._clear_previous_routing_plan()
 
+        # Translate here, so the panel, the layers and the exports agree.
+        for leg in response.get("trip", {}).get("legs", []):
+            for maneuver in leg.get("maneuvers", []):
+                maneuver["instruction"] = translate_instruction(
+                    maneuver.get("instruction", ""), self._last_lang,
+                )
+
         try:
             route_layer = build_route_layer(response)
             maneuvers_layer = build_maneuvers_layer(response)
             stops_layer = build_stops_layer(response)
         except Exception as e:
             from qgis.core import QgsMessageLog, Qgis
-            QgsMessageLog.logMessage(f"Renderer error: {e}", "Routing Plan", Qgis.Critical)
+            QgsMessageLog.logMessage(
+                f"Renderer error: {e}", "Routing Plan", Qgis.MessageLevel.Critical,
+            )
             self.iface.messageBar().pushCritical("Routing Plan", tr("render_failed", error=str(e)))
             return
 
@@ -202,17 +204,20 @@ class ValhallaNavigatorCore:
         self.dock.show(response, route_layer, maneuvers_layer, self._last_lang)
 
         canvas = self.iface.mapCanvas()
-        target_layer = stops_layer if stops_layer else route_layer
-        if target_layer:
-            layer_extent = target_layer.extent()
-            canvas_extent = canvas.mapSettings().layerExtentToOutputExtent(target_layer, layer_extent)
-            canvas_extent.scale(1.05)
-            canvas.setExtent(canvas_extent)
+        # The road can go around the stops, so show the line and the stops.
+        extent = route_layer.extent()
+        if stops_layer:
+            extent.combineExtentWith(stops_layer.extent())
+        extent = canvas.mapSettings().layerExtentToOutputExtent(route_layer, extent)
+        extent.scale(1.1)
+        canvas.setExtent(extent)
         canvas.refresh()
 
     def _show_error(self, error):
         from ..i18n import tr
-        from qgis.PyQt.QtWidgets import QMessageBox
+        from .error_text import SETTINGS_ERRORS, describe_error
+        from qgis.PyQt.QtWidgets import QMessageBox, QPushButton
+        from qgis.core import Qgis
 
         if error.kind == "no_route":
             QMessageBox.warning(
@@ -220,20 +225,27 @@ class ValhallaNavigatorCore:
                 tr("no_route_title"),
                 tr("no_route_message", detail=error.message),
             )
-        elif error.kind == "out_of_coverage":
-            self.iface.messageBar().pushWarning(
-                "Routing Plan",
-                tr("out_of_coverage", detail=error.message),
-            )
-        else:
-            self.iface.messageBar().pushCritical(
-                "Routing Plan",
-                tr("error_with_code", message=error.message, code=error.code),
-            )
+            return
+
+        bar = self.iface.messageBar()
+        message = bar.createMessage("Routing Plan", describe_error(error))
+        if error.kind in SETTINGS_ERRORS:
+            open_btn = QPushButton(tr("open_settings"))
+            open_btn.clicked.connect(lambda: self.show_settings_dialog())
+            message.layout().addWidget(open_btn)
+        level = Qgis.MessageLevel.Critical
+        if error.kind in ("out_of_coverage", "rate_limited", "unavailable"):
+            level = Qgis.MessageLevel.Warning
+        self._error_item = message
+        bar.pushWidget(message, level)
 
     def unload(self):
         if self._active_task:
             self._active_task.cancel()
+        for dialog in self._dialogs.values():
+            dialog.close()
+            dialog.deleteLater()
+        self._dialogs = {}
         if self.dock:
             self.dock.unload()
             self.dock = None

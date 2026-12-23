@@ -1,27 +1,56 @@
 import os
 
-from qgis.PyQt.QtCore import Qt, QSize, QRect
-from qgis.PyQt.QtGui import QIcon, QPainter, QFont, QPalette
+from functools import lru_cache
+
+from qgis.PyQt.QtCore import QByteArray, Qt, QSize, QRect, QRectF
+from qgis.PyQt.QtGui import QColor, QFont, QPainter, QPen
+from qgis.PyQt.QtSvg import QSvgRenderer
 from qgis.PyQt.QtWidgets import QStyledItemDelegate, QStyle
 
 from ..core.maneuver_formatter import (
     format_distance,
     format_total_summary,
-    icon_path_for_maneuver_type,
-    unicode_for_maneuver_type,
-    translate_instruction,
+    icon_for_maneuver_type,
+    icon_path,
 )
+from ..i18n import tr
+from .theme import apply_theme, colors
+from .widgets import FlowLayout, button, label, section
+
+ICON_ROLE = Qt.ItemDataRole.UserRole + 3
+
+
+@lru_cache(maxsize=None)
+def _glyph(name, ink):
+    """Load a maneuver icon in the colour ``ink``."""
+    with open(icon_path(name), encoding="utf-8") as f:
+        svg = f.read().replace("currentColor", ink)
+    return QSvgRenderer(QByteArray(svg.encode("utf-8")))
+
+
+def draw_maneuver_icon(painter, rect, name, theme):
+    """Draw a maneuver icon on a tile. The start is white and the end is
+    yellow, as in the NusaRoad logo. Turns are blue."""
+    fill, ink = {
+        "depart": ("#FFFFFF", "#1C1C1E"),
+        "arrive": ("#F2DE9B", "#1C1C1E"),
+        "straight": (theme["surface"], theme["text"]),
+    }.get(name, (theme["primary"], theme["on_primary"]))
+    painter.setPen(QPen(QColor(theme["border"]), 1.5))
+    painter.setBrush(QColor(fill))
+    painter.drawRoundedRect(QRectF(rect).adjusted(1, 1, -1, -1), 10, 10)
+    margin = rect.width() / 6
+    _glyph(name, ink).render(painter, QRectF(rect).adjusted(margin, margin, -margin, -margin))
 
 
 class DirectionItemDelegate(QStyledItemDelegate):
-    """Google Maps-style item rendering for directions dock.
+    """Draw one line of the directions:
 
-    Layout per item:
-        [ICON 28px]  Turn left onto Jl. Sudirman
-                      819 m
+        [icon]  Turn left onto Jl. Sudirman
+                819 m
     """
     PADDING = 12
-    ICON_SIZE = 28
+    ICON_SIZE = 36
     ITEM_HEIGHT = 60
     INSTRUCTION_PT = 13
     DISTANCE_PT = 10
@@ -31,31 +60,26 @@ class DirectionItemDelegate(QStyledItemDelegate):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         # Background
+        theme = colors()
+        text_color = QColor(theme["text"])
+        muted_color = QColor(theme["text_muted"])
         if option.state & QStyle.StateFlag.State_Selected:
-            painter.fillRect(option.rect, option.palette.highlight())
-            text_color = option.palette.color(QPalette.ColorRole.HighlightedText)
-            muted_color = text_color
+            painter.fillRect(option.rect, QColor(theme["primary"]))
+            text_color = muted_color = QColor(theme["on_primary"])
         elif option.state & QStyle.StateFlag.State_MouseOver:
-            painter.fillRect(option.rect, option.palette.alternateBase())
-            text_color = option.palette.color(QPalette.ColorRole.Text)
-            muted_color = option.palette.color(QPalette.ColorRole.PlaceholderText)
-        else:
-            text_color = option.palette.color(QPalette.ColorRole.Text)
-            muted_color = option.palette.color(QPalette.ColorRole.PlaceholderText)
+            painter.fillRect(option.rect, QColor(theme["sunken"]))
 
         # Subtle bottom border
-        painter.setPen(option.palette.color(QPalette.ColorRole.Mid))
+        painter.setPen(QColor(theme["border_soft"]))
         painter.drawLine(option.rect.bottomLeft(), option.rect.bottomRight())
 
         # Icon
-        icon = index.data(Qt.ItemDataRole.DecorationRole)
         icon_rect = QRect(
             option.rect.left() + self.PADDING,
             option.rect.top() + (option.rect.height() - self.ICON_SIZE) // 2,
             self.ICON_SIZE, self.ICON_SIZE,
         )
-        if icon and not icon.isNull():
-            self._tinted_icon(icon, text_color).paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter)
+        draw_maneuver_icon(painter, icon_rect, index.data(ICON_ROLE) or "straight", theme)
 
         # Text area
         text_left = option.rect.left() + self.PADDING + self.ICON_SIZE + self.PADDING
@@ -92,22 +116,6 @@ class DirectionItemDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option, index):
         return QSize(0, self.ITEM_HEIGHT)
-
-    def _tinted_icon(self, icon, color):
-        from qgis.PyQt.QtGui import QPixmap, QImage
-        pixmap = icon.pixmap(self.ICON_SIZE, self.ICON_SIZE)
-        if pixmap.isNull():
-            return icon
-        image = pixmap.toImage()
-        tinted = QImage(image.size(), QImage.Format.Format_ARGB32)
-        tinted.fill(Qt.GlobalColor.transparent)
-        tp = QPainter(tinted)
-        tp.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-        tp.drawImage(0, 0, image)
-        tp.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        tp.fillRect(tinted.rect(), color)
-        tp.end()
-        return QIcon(QPixmap.fromImage(tinted))
 
 
 class DirectionsDock:
@@ -148,113 +156,61 @@ class DirectionsDock:
             self.dock_widget.hide()
 
     def _build_ui(self):
-        from qgis.PyQt.QtGui import QFont
-        from qgis.PyQt.QtWidgets import (
-            QDockWidget, QWidget, QVBoxLayout, QHBoxLayout,
-            QLabel, QPushButton, QListWidget,
-        )
+        from qgis.PyQt.QtWidgets import QDockWidget, QListWidget, QVBoxLayout, QWidget
 
-        self.dock_widget = QDockWidget("Directions", self.iface.mainWindow())
+        self.dock_widget = QDockWidget(tr("directions"), self.iface.mainWindow())
         self.dock_widget.setObjectName("RoutingPlanDirectionsDock")
-        self.dock_widget.setMinimumWidth(240)
-        self.dock_widget.resize(280, 600)
+        self.dock_widget.setMinimumWidth(260)
+        self.dock_widget.resize(320, 600)
 
         main_widget = QWidget()
-        main_widget.setStyleSheet("background: palette(window); color: palette(window-text);")
+        main_widget.setObjectName("rpDock")
+        # A plain QWidget paints no style sheet background without this.
+        main_widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_theme(main_widget)
         layout = QVBoxLayout(main_widget)
-        layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(6)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
 
-        self.header_label = QLabel()
-        font = QFont()
-        font.setPointSize(14)
-        font.setBold(True)
-        self.header_label.setFont(font)
-        self.header_label.setWordWrap(True)
+        self.header_label = label("", "summary")
+        self.subheader_label = label("", "hint")
 
-        self.subheader_label = QLabel()
-        self.subheader_label.setStyleSheet("color: palette(placeholder-text); font-size: 12px;")
-
-        btn_layout = QHBoxLayout()
-        btn_layout.setSpacing(4)
-
-        self.export_html_btn = QPushButton("HTML")
-        self.export_html_btn.setToolTip("Export directions to HTML file with interactive map")
+        self.export_html_btn = button("HTML", tooltip=tr("export_html_tip"))
         self.export_html_btn.clicked.connect(self._on_export_html)
-
-        self.export_geojson_btn = QPushButton("GeoJSON")
-        self.export_geojson_btn.setToolTip("Export route + maneuvers to GeoJSON")
+        self.export_geojson_btn = button("GeoJSON", tooltip=tr("export_geojson_tip"))
         self.export_geojson_btn.clicked.connect(self._on_export_geojson)
-
-        self.export_kml_btn = QPushButton("KML")
-        self.export_kml_btn.setToolTip("Export route + maneuvers to KML")
+        self.export_kml_btn = button("KML", tooltip=tr("export_kml_tip"))
         self.export_kml_btn.clicked.connect(self._on_export_kml)
-
-        self.export_gpkg_btn = QPushButton("GPKG")
-        self.export_gpkg_btn.setToolTip("Save route + maneuvers layers to GeoPackage")
+        self.export_gpkg_btn = button("GPKG", tooltip=tr("export_gpkg_tip"))
         self.export_gpkg_btn.clicked.connect(self._on_export_gpkg)
-
-        self.archive_btn = QPushButton("📌 Archive")
-        self.archive_btn.setToolTip(
-            "Save current route as permanent named group.\n"
-            "Next Compute Route will create a fresh group, current route preserved."
-        )
+        self.archive_btn = button(tr("archive"), "quiet", tr("archive_tip"))
         self.archive_btn.clicked.connect(self._on_archive)
-
-        self.clear_route_btn = QPushButton("🗑 Clear")
-        self.clear_route_btn.setToolTip("Remove current route from canvas and hide dock")
+        self.clear_route_btn = button(tr("clear_route"), "quiet", tr("clear_route_tip"))
         self.clear_route_btn.clicked.connect(self._on_clear_route)
 
-        for btn in [self.export_html_btn, self.export_geojson_btn, self.export_kml_btn,
-                    self.export_gpkg_btn, self.archive_btn, self.clear_route_btn]:
-            btn.setMaximumHeight(28)
-            btn.setStyleSheet("padding: 2px 8px; font-size: 11px;")
-
-        btn_layout.addWidget(self.export_html_btn)
-        btn_layout.addWidget(self.export_geojson_btn)
-        btn_layout.addWidget(self.export_kml_btn)
-        btn_layout.addWidget(self.export_gpkg_btn)
-        btn_layout.addSpacing(8)
-        btn_layout.addWidget(self.archive_btn)
-        btn_layout.addWidget(self.clear_route_btn)
-        btn_layout.addStretch()
+        export_row = FlowLayout(spacing=6)
+        for btn in (self.export_html_btn, self.export_geojson_btn, self.export_kml_btn,
+                    self.export_gpkg_btn):
+            export_row.addWidget(btn)
+        route_row = FlowLayout(spacing=6)
+        route_row.addWidget(self.archive_btn)
+        route_row.addWidget(self.clear_route_btn)
 
         self.list_widget = QListWidget()
-        self.list_widget.setAlternatingRowColors(True)
+        self.list_widget.setMouseTracking(True)
         self.list_widget.setItemDelegate(DirectionItemDelegate(self.list_widget))
-        self.list_widget.setIconSize(QSize(DirectionItemDelegate.ICON_SIZE, DirectionItemDelegate.ICON_SIZE))
-        self.list_widget.setStyleSheet("""
-            QListWidget {
-                border: 1px solid palette(mid);
-                border-radius: 4px;
-                background: palette(base);
-                color: palette(text);
-            }
-            QListWidget::item {
-                padding: 8px 4px;
-                border-bottom: 1px solid palette(midlight);
-                color: palette(text);
-            }
-            QListWidget::item:selected {
-                background: palette(highlight);
-                color: palette(highlighted-text);
-            }
-            QListWidget::item:hover {
-                background: palette(alternate-base);
-                color: palette(text);
-            }
-        """)
         self.list_widget.itemClicked.connect(self._on_item_clicked)
 
         layout.addWidget(self.header_label)
         layout.addWidget(self.subheader_label)
-        layout.addLayout(btn_layout)
-        layout.addWidget(self.list_widget)
+        layout.addLayout(section(tr("export_label"), export_row))
+        layout.addWidget(self.list_widget, 1)
+        layout.addLayout(route_row)
 
         self.dock_widget.setWidget(main_widget)
 
     def _populate(self, response):
-        summary = format_total_summary(response)
+        summary = format_total_summary(response, self._lang)
         self.header_label.setText(
             f"{summary['distance']} · {summary['duration']}"
         )
@@ -262,8 +218,7 @@ class DirectionsDock:
         leg_count = len(response.get("trip", {}).get("legs", []))
         waypoint_count = len(response.get("trip", {}).get("locations", []))
         self.subheader_label.setText(
-            f"{waypoint_count} titik · {leg_count} segmen · "
-            f"{summary['length_km']} km · {summary['time_min']} menit"
+            tr("route_summary", points=waypoint_count, legs=leg_count)
         )
 
         self._maneuver_data = []
@@ -276,9 +231,7 @@ class DirectionsDock:
             shape_str = leg.get("shape", "")
             coords = decode_polyline6(shape_str)
             for m in leg.get("maneuvers", []):
-                icon_path = icon_path_for_maneuver_type(m.get("type", 0))
                 instruction = m.get("instruction", "")
-                instruction = translate_instruction(instruction, self._lang)
                 length_m = m.get("length", 0)
                 if response.get("trip", {}).get("units") == "miles":
                     length_m = length_m * 1609.34
@@ -287,12 +240,7 @@ class DirectionsDock:
                 dist_text = format_distance(length_m) if length_m > 0 else ""
 
                 item = QListWidgetItem()
-                if icon_path:
-                    item.setIcon(QIcon(icon_path))
-                else:
-                    unicode_icon = unicode_for_maneuver_type(m.get("type", 0))
-                    item.setText(f"{unicode_icon}  {instruction}")
-
+                item.setData(ICON_ROLE, icon_for_maneuver_type(m.get("type", 0)))
                 item.setData(Qt.ItemDataRole.UserRole + 1, instruction)
                 item.setData(Qt.ItemDataRole.UserRole + 2, dist_text)
                 item.setToolTip(f"{instruction}\n{dist_text}" if dist_text else instruction)
@@ -417,10 +365,7 @@ class DirectionsDock:
         root = project.layerTreeRoot()
         group = root.findGroup("Routing Plan")
         if group is None:
-            self.iface.messageBar().pushWarning(
-                "Routing Plan",
-                "No route to archive. Compute a route first.",
-            )
+            self.iface.messageBar().pushWarning("Routing Plan", tr("archive_empty"))
             return
 
         default_label = ""
@@ -436,8 +381,8 @@ class DirectionsDock:
 
         new_name, ok = QInputDialog.getText(
             self.dock_widget,
-            "Archive Route",
-            "Group name (current route will be preserved, next compute creates new group):",
+            tr("archive"),
+            tr("archive_name"),
             text=suggested,
         )
         if not ok or not new_name.strip():
@@ -445,8 +390,7 @@ class DirectionsDock:
 
         group.setName(new_name.strip())
         self.iface.messageBar().pushSuccess(
-            "Routing Plan",
-            f"Route archived as '{new_name.strip()}'. Next Compute Route will create a fresh group.",
+            "Routing Plan", tr("archive_done", name=new_name.strip()),
         )
 
     def _on_clear_route(self):

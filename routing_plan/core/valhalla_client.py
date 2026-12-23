@@ -1,5 +1,11 @@
 import json
 
+from .settings import DEFAULT_ENDPOINT_VALHALLA
+
+USER_AGENT = b"RoutingPlanQGIS/0.3.0"
+# The public Valhalla server asks published apps to send this header.
+CLIENT_ID = b"routing-plan-qgis"
+
 
 # ── polyline6 decoder ──────────────────────────────────────────────
 
@@ -24,31 +30,115 @@ def decode_polyline6(encoded):
     return coords
 
 
+def shape_points(shape):
+    """Return ``shape`` as the list of points that ``/trace_route`` expects.
+
+    Accepts that list, a ``"lon,lat;lon,lat"`` string, or an encoded
+    polyline6. An encoded polyline never contains a comma.
+    """
+    if not isinstance(shape, str):
+        return shape
+    if "," in shape:
+        pairs = (pair.split(",") for pair in shape.split(";") if pair)
+        return [{"lat": float(lat), "lon": float(lon)} for lon, lat in pairs]
+    return [{"lat": lat, "lon": lon} for lat, lon in decode_polyline6(shape)]
+
+
+def flat_matrix(response):
+    """Return a matrix response with one flat list of pairs.
+
+    Valhalla nests ``sources_to_targets`` as one row per source. The
+    renderer and the exporter read a flat list, as OSRM responses have.
+    """
+    pairs = []
+    for row in response.get("sources_to_targets", []):
+        pairs.extend(row if isinstance(row, list) else [row])
+    return {**response, "sources_to_targets": pairs}
+
+
+def locate_results(response, count):
+    """Convert a verbose ``/locate`` response for one point into
+    ``{"results": [...]}`` with the nearest ``count`` roads."""
+    edges = (response[0].get("edges") if response else None) or []
+    results, seen = [], set()
+    for edge in sorted(edges, key=lambda e: e.get("distance", 0)):
+        info = edge.get("edge_info", {})
+        way_id = info.get("way_id")
+        # A two-way road has one edge for each direction.
+        if way_id in seen:
+            continue
+        seen.add(way_id)
+        results.append({
+            "lat": edge["correlated_lat"],
+            "lon": edge["correlated_lon"],
+            "name": ", ".join(info.get("names", [])),
+            "distance_m": edge.get("distance", 0),
+            "way_ids": [way_id],
+            "road_class": edge.get("edge", {}).get("classification", {}).get("classification", ""),
+        })
+    return {"results": results[:count]}
+
+
 # ── error classification ───────────────────────────────────────────
 
 NO_ROUTE_CODES = {442, 444}
 OUT_OF_COVERAGE_CODES = {171, 170, 154}
 
+# NusaRoad error codes (https://route.dhanypedia.com/docs) by error kind.
+NUSAROAD_ERROR_KINDS = {
+    "invalid_key": "auth",
+    "origin_not_allowed": "auth_browser_key",
+    "action_not_allowed": "plan",
+    "feature_not_allowed": "plan",
+    "profile_not_allowed": "plan",
+    "matrix_too_large": "too_large",
+    "isochrone_too_large": "too_large",
+    "too_many_locations": "too_large",
+    "body_too_large": "too_large",
+    "rate_limited": "rate_limited",
+    "quota_exceeded": "quota",
+    "upstream_unavailable": "unavailable",
+    "not_ready": "unavailable",
+    "upstream_timeout": "unavailable",
+    "upstream_unreachable": "unavailable",
+    "outside_service_area": "out_of_coverage",
+    # Only from the demo server, for requests without a key.
+    "demo_limit": "demo_limit",
+    "demo_quota": "demo_quota",
+    "demo_feature": "demo_feature",
+    "demo_unavailable": "demo_unavailable",
+}
+
 
 class ValhallaError(Exception):
-    def __init__(self, kind, code, message, raw=None):
+    def __init__(self, kind, code, message, raw=None, retry_after=None):
         self.kind = kind
         self.code = code
         self.message = message
         self.raw = raw
+        self.retry_after = retry_after
         super().__init__(message)
 
     def __str__(self):
         return f"[{self.kind}] {self.message} (code={self.code})"
 
 
-def _classify_error(status, body):
+def _classify_error(status, body, retry_after=None):
     try:
         data = json.loads(body) if isinstance(body, (str, bytes)) else body
         code = data.get("error_code")
         msg = data.get("error", "Unknown error")
     except Exception:
-        return ValhallaError("invalid", status, str(body)[:500])
+        kind = {429: "rate_limited", 502: "unavailable", 503: "unavailable",
+                504: "unavailable"}.get(status, "invalid")
+        return ValhallaError(kind, status, str(body)[:500], retry_after=retry_after)
+    if isinstance(msg, dict):
+        # NusaRoad sends an object; Valhalla itself sends text.
+        code = msg.get("code")
+        kind = NUSAROAD_ERROR_KINDS.get(code, "invalid")
+        return ValhallaError(kind, code, msg.get("message", ""), data, retry_after)
+    if status == 429:
+        return ValhallaError("rate_limited", status, msg, data, retry_after)
     if code in NO_ROUTE_CODES:
         return ValhallaError("no_route", code, msg, data)
     if code in OUT_OF_COVERAGE_CODES:
@@ -65,9 +155,22 @@ VALID_COSTING_MODES = frozenset({
 
 
 class ValhallaClient:
-    def __init__(self, endpoint="https://valhalla.dhanypedia.it.com", timeout=60):
+    """Client for a Valhalla server: the public one or the user's own."""
+
+    costing_modes = VALID_COSTING_MODES
+    # Id of a QGIS authentication configuration to add to every request.
+    authcfg = ""
+
+    def __init__(self, endpoint=DEFAULT_ENDPOINT_VALHALLA, timeout=60):
         self.endpoint = endpoint.rstrip("/")
         self.timeout = timeout
+
+    def _check_costing(self, costing):
+        if costing not in self.costing_modes:
+            raise ValueError(
+                f"Invalid costing mode '{costing}'. "
+                f"Valid: {', '.join(sorted(self.costing_modes))}"
+            )
 
     def route(self, waypoints, costing="auto", costing_options=None,
               directions_options=None, alternates=0, date_time=None,
@@ -97,11 +200,7 @@ class ValhallaClient:
         ``contours`` is a list of ``{"time": N, "color": "RRGGBB"}``
         or ``{"distance": N, "color": "RRGGBB"}``.
         """
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         payload = {
             "locations": [{"lat": location["lat"], "lon": location["lon"]}],
             "costing": costing,
@@ -124,11 +223,7 @@ class ValhallaClient:
     def matrix(self, sources, targets, costing="auto", date_time=None,
                costing_options=None):
         """Call Valhalla ``/sources_to_targets``."""
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         src_locs = [{"lat": s.lat, "lon": s.lon} for s in sources]
         tgt_locs = [{"lat": t.lat, "lon": t.lon} for t in targets]
         payload = {
@@ -141,18 +236,14 @@ class ValhallaClient:
             payload["date_time"] = date_time
         if costing_options:
             payload["costing_options"] = costing_options
-        return self._do_request("/sources_to_targets", payload)
+        return flat_matrix(self._do_request("/sources_to_targets", payload))
 
     def trace_route(self, shape, costing="auto", shape_match="walk_or_snap",
                     costing_options=None, filters=None):
         """Call Valhalla ``/trace_route``."""
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         payload = {
-            "shape": shape,
+            "shape": shape_points(shape),
             "costing": costing,
             "shape_match": shape_match,
             "directions_options": {"units": "kilometers"},
@@ -167,13 +258,9 @@ class ValhallaClient:
     def trace_attributes(self, shape, costing="auto", shape_match="walk_or_snap",
                          filters=None, costing_options=None):
         """Call Valhalla ``/trace_attributes``."""
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         payload = {
-            "shape": shape,
+            "shape": shape_points(shape),
             "costing": costing,
             "shape_match": shape_match,
             "id": "routing-plan-match-attr",
@@ -195,11 +282,7 @@ class ValhallaClient:
                   costing="auto", contours=None, skip_opposites=True, dedupe=True,
                   expansion_properties=None, costing_options=None):
         """Call Valhalla ``/expansion``."""
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         payload = {
             "action": action,
             "costing": costing,
@@ -244,13 +327,11 @@ class ValhallaClient:
     def locate(self, locations, costing="auto", verbose=True):
         """Call Valhalla ``/locate``.
 
-        ``locations`` is a list of ``{"lat": ..., "lon": ...}`` dicts.
+        ``locations`` is a list of ``{"lat": ..., "lon": ...}`` dicts. The
+        response is a list with one entry per location; ``locate_results()``
+        turns it into the shape that the renderer reads.
         """
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         payload = {
             "locations": [{"lat": loc["lat"], "lon": loc["lon"]} for loc in locations],
             "costing": costing,
@@ -262,11 +343,7 @@ class ValhallaClient:
     def _build_payload(self, waypoints, costing, costing_options,
                        directions_options, alternates, date_time,
                        exclude_polygons):
-        if costing not in VALID_COSTING_MODES:
-            raise ValueError(
-                f"Invalid costing mode '{costing}'. "
-                f"Valid: {', '.join(sorted(VALID_COSTING_MODES))}"
-            )
+        self._check_costing(costing)
         locs = []
         for wp in waypoints:
             loc = {"lat": wp.lat, "lon": wp.lon, "type": "break"}
@@ -301,26 +378,39 @@ class ValhallaClient:
         url = QUrl(self.endpoint + path)
         request = QNetworkRequest(url)
         request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/json")
-        request.setRawHeader(b"User-Agent", b"RoutingPlanQGIS/0.2.0")
+        request.setRawHeader(b"User-Agent", USER_AGENT)
+        request.setRawHeader(b"X-Client-Id", CLIENT_ID)
+        request.setTransferTimeout(self.timeout * 1000)
         body = QByteArray(json.dumps(payload).encode("utf-8"))
 
         blocking = QgsBlockingNetworkRequest()
+        if self.authcfg:
+            blocking.setAuthCfg(self.authcfg)
         err_code = blocking.post(request, body)
 
-        if err_code != 0:
-            raise ValhallaError(
-                "network", err_code,
-                f"Network error: {blocking.errorMessage()}"
-            )
-
+        # QGIS also reports an error code for HTTP 4xx and 5xx. Those replies
+        # have a status and a body that explains the problem, so only a
+        # request without a status is a network error.
         reply = blocking.reply()
-        raw_body = bytes(reply.content()).decode("utf-8")
-        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+        status = http_status(reply)
+        if not status:
+            # QGIS gives no message when the timeout stops the request.
+            message = blocking.errorMessage() or f"no answer in {self.timeout} s"
+            raise ValhallaError("network", err_code, message)
 
-        if status == 0:
-            raise ValhallaError("network", -1, "No HTTP response received")
-
+        raw_body = bytes(reply.content()).decode("utf-8", errors="replace")
         if 200 <= status < 300:
             return json.loads(raw_body)
 
-        raise _classify_error(status, raw_body)
+        retry_after = bytes(reply.rawHeader(b"Retry-After")).decode("ascii", errors="ignore")
+        raise _classify_error(
+            status, raw_body, int(retry_after) if retry_after.isdigit() else None,
+        )
+
+
+def http_status(reply):
+    """HTTP status of a QGIS network reply, or 0 when no reply arrived."""
+    from qgis.PyQt.QtNetwork import QNetworkRequest
+
+    value = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+    return value if isinstance(value, int) else 0

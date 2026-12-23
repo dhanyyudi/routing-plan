@@ -119,7 +119,7 @@ class TestValhallaError:
 class TestValhallaClient:
     def test_init_defaults(self):
         client = ValhallaClient()
-        assert client.endpoint == "https://valhalla.dhanypedia.it.com"
+        assert client.endpoint == "https://valhalla1.openstreetmap.de"
         assert client.timeout == 60
 
     def test_init_custom(self):

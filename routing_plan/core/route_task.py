@@ -38,11 +38,9 @@ class RouteTask(QgsTask):
                 return False
             self.result_ok = True
             return True
-        except ValhallaError as e:
-            self.error = e
-            return False
         except Exception as e:
-            self.error = ValhallaError("invalid", -1, str(e))
+            # Each client has its own error class. All of them have a kind.
+            self.error = e if hasattr(e, "kind") else ValhallaError("invalid", -1, str(e))
             return False
 
     def finished(self, result):

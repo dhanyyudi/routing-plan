@@ -10,7 +10,8 @@ MANEUVER_STROKE_WIDTH = 1.0
 MANEUVER_MAX_SCALE = 50000
 LAYER_GROUP_NAME = "Routing Plan"
 
-SKIP_MANEUVER_TYPES = {0, 8, 9, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37}
+# No turn (none, becomes, continue, stay straight) and public transport
+SKIP_MANEUVER_TYPES = {0, 7, 8, 22, 30, 31, 32, 33, 34, 35, 36}
 
 LEG_COLORS = [
     "#1a73e8", "#188038", "#f29900", "#9334e6",

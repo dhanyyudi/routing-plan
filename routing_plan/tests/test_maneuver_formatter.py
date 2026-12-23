@@ -12,7 +12,6 @@ from routing_plan.core.maneuver_formatter import (  # noqa: E402
     icon_for_maneuver_type,
     unicode_for_maneuver_type,
     MANEUVER_TYPE_ICON,
-    ICON_NAMES,
 )
 
 
@@ -94,28 +93,24 @@ class TestFormatTotalSummary:
 
 class TestIconMapping:
     def test_known_types(self):
-        assert icon_for_maneuver_type(1) == "maneuver_depart"
-        assert icon_for_maneuver_type(4) == "maneuver_arrive"
-        assert icon_for_maneuver_type(11) == "maneuver_turn_right"
-        assert icon_for_maneuver_type(16) == "maneuver_turn_left"
-        assert icon_for_maneuver_type(14) == "maneuver_uturn_left"
-        assert icon_for_maneuver_type(13) == "maneuver_uturn_right"
-        assert icon_for_maneuver_type(26) == "maneuver_roundabout"
-        assert icon_for_maneuver_type(27) == "maneuver_roundabout"
-        assert icon_for_maneuver_type(21) == "maneuver_ferry"
-        assert icon_for_maneuver_type(23) == "maneuver_merge"
+        # The numbers of DirectionsLeg.Maneuver.Type in the Valhalla docs
+        for number, name in {
+            1: "depart", 4: "arrive", 8: "straight", 9: "slight_right",
+            10: "turn_right", 11: "sharp_right", 12: "uturn_right",
+            13: "uturn_left", 14: "sharp_left", 15: "turn_left",
+            16: "slight_left", 18: "ramp_right", 19: "ramp_left",
+            20: "ramp_right", 21: "ramp_left", 25: "merge",
+            26: "roundabout", 27: "roundabout", 28: "ferry",
+        }.items():
+            assert icon_for_maneuver_type(number) == name
 
     def test_unknown_type_fallback(self):
-        assert icon_for_maneuver_type(999) == "maneuver_straight"
-        assert icon_for_maneuver_type(-1) == "maneuver_straight"
+        assert icon_for_maneuver_type(999) == "straight"
+        assert icon_for_maneuver_type(-1) == "straight"
 
-    def test_all_defined_types_have_icon(self):
-        for mtype, icon_key in MANEUVER_TYPE_ICON.items():
-            assert icon_key in ICON_NAMES, f"Missing icon name for {icon_key} (type {mtype})"
-
-    def test_unicode_known(self):
-        assert len(unicode_for_maneuver_type(11)) > 0
-        assert len(unicode_for_maneuver_type(4)) > 0
+    def test_all_defined_types_have_unicode(self):
+        for number in MANEUVER_TYPE_ICON:
+            assert unicode_for_maneuver_type(number)
 
     def test_unicode_fallback(self):
         assert unicode_for_maneuver_type(999) == "⬆"

@@ -1,13 +1,22 @@
 PREFIX = "routing_plan/"
-DEFAULT_ENDPOINT_VALHALLA = "https://valhalla.dhanypedia.it.com"
+DEFAULT_ENDPOINT_NUSAROAD = "https://routing-api.dhanypedia.com/v1"
+# Public servers for light use. The Valhalla server is run by FOSSGIS:
+# https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
+DEFAULT_ENDPOINT_VALHALLA = "https://valhalla1.openstreetmap.de"
 DEFAULT_ENDPOINT_OSRM = "https://router.project-osrm.org"
-DEFAULT_ENGINE = "valhalla"
+DEFAULT_ENDPOINTS = {
+    "nusaroad": DEFAULT_ENDPOINT_NUSAROAD,
+    "valhalla": DEFAULT_ENDPOINT_VALHALLA,
+    "osrm": DEFAULT_ENDPOINT_OSRM,
+}
+DEFAULT_ENGINE = "nusaroad"
 DEFAULT_COSTING = "auto"
 DEFAULT_LANGUAGE = "en"
 DEFAULT_UNITS = "kilometers"
 TIMEOUT_SECONDS = 60
-# Backwards-compat alias
-DEFAULT_ENDPOINT = DEFAULT_ENDPOINT_VALHALLA
+
+# Default server of versions before 0.3.0. It no longer exists.
+RETIRED_VALHALLA_ENDPOINT = "https://valhalla.dhanypedia.it.com"
 
 
 def _s(key):
@@ -20,6 +29,28 @@ def _settings():
 
 
 class PluginSettings:
+    @staticmethod
+    def migrate():
+        """Move settings of versions before 0.3.0 off the retired server."""
+        s = _settings()
+        endpoint = (s.value(_s("endpoint_valhalla"), "") or "").rstrip("/")
+        if endpoint and endpoint != RETIRED_VALHALLA_ENDPOINT:
+            # The user has their own server. Before 0.3.0 Valhalla was the
+            # default, so an unset engine meant Valhalla.
+            if not s.contains(_s("engine")):
+                s.setValue(_s("engine"), "valhalla")
+            return
+        s.remove(_s("endpoint_valhalla"))
+
+    @staticmethod
+    def get_nusaroad_authcfg():
+        """Id of the QGIS authentication configuration with the API key."""
+        return _settings().value(_s("nusaroad_authcfg"), "")
+
+    @staticmethod
+    def set_nusaroad_authcfg(authcfg):
+        _settings().setValue(_s("nusaroad_authcfg"), authcfg)
+
     @staticmethod
     def get_engine():
         return _settings().value(_s("engine"), DEFAULT_ENGINE)
@@ -42,12 +73,17 @@ class PluginSettings:
 
     @staticmethod
     def get_endpoint_for(engine):
-        default = DEFAULT_ENDPOINT_VALHALLA if engine == "valhalla" else DEFAULT_ENDPOINT_OSRM
-        return _settings().value(_s(f"endpoint_{engine}"), default)
+        return _settings().value(_s(f"endpoint_{engine}"), "") or DEFAULT_ENDPOINTS[engine]
 
     @staticmethod
     def set_endpoint_for(engine, url):
-        _settings().setValue(_s(f"endpoint_{engine}"), url.rstrip("/"))
+        """Save the address of ``engine``. A default address is not saved, so
+        that a later version can change the default."""
+        url = url.rstrip("/")
+        if url in ("", DEFAULT_ENDPOINTS[engine]):
+            _settings().remove(_s(f"endpoint_{engine}"))
+        else:
+            _settings().setValue(_s(f"endpoint_{engine}"), url)
 
     @staticmethod
     def get_osrm_warning_shown():

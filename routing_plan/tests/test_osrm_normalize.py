@@ -48,7 +48,8 @@ class TestToValhallaRoute:
         m0 = leg0["maneuvers"][0]
         assert m0["type"] == 1  # depart
         m1 = leg0["maneuvers"][1]
-        assert m1["type"] == 11  # right turn
+        assert m1["type"] == 10  # right turn
+        assert m1["instruction"] == "Turn right onto Broadway."
 
     def test_locations_have_names(self):
         fixture = _load("osrm_route_response.json")
@@ -208,7 +209,6 @@ class TestPolyline6Codec:
         }
         result = to_valhalla_route(osrm_resp, waypoints=[])
         maneuvers = result["trip"]["legs"][0]["maneuvers"]
-        # First maneuver starts at point 0; second starts after step1's
-        # 3 points (with no dedupe needed for the first step).
+        # The second maneuver is at the last point of the first step.
         assert maneuvers[0]["begin_shape_index"] == 0
-        assert maneuvers[1]["begin_shape_index"] == 3
+        assert maneuvers[1]["begin_shape_index"] == 2
