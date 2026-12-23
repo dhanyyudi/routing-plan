@@ -10,7 +10,7 @@ about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     isochrones, OD matrix, map matching, elevation profiles and snap to
     road. Road data: OpenStreetMap contributors.
     The coordinates of your points go to the route source that you choose.
-version=0.3.0
+version=0.3.1
 author=Dhany Yudi Prasetyo
 email=dhanyyudi.prasetyo@gmail.com
 tracker=https://github.com/dhanyyudi/routing-plan/issues
@@ -28,7 +28,11 @@ server=False
 qgisMaximumVersion=4.99
 
 # Keep the changelog in [general]. plugins.qgis.org reads no other section.
-changelog=0.3.0
+changelog=0.3.1
+    - Fix the problems that the scan of plugins.qgis.org found in 0.3.0:
+      one Bandit B110 finding and old enum names for Qt6.
+    - No functional changes. 0.3.0 was not available on plugins.qgis.org.
+  0.3.0
     - The plugin now also works in QGIS 3.44 LTR, not only in QGIS 4.
     - Add NusaRoad as a route source for Indonesia, with vehicle profiles
       such as van and light truck 4 t. Without an API key it runs in demo

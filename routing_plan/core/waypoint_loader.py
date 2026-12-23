@@ -303,8 +303,8 @@ def load_trace_from_layer(
 
         ts_val = feat[ts_idx] if ts_idx >= 0 else None
         geom_type = geom.type()
-        point_type = QgsWkbTypes.PointGeometry
-        line_type = QgsWkbTypes.LineGeometry
+        point_type = QgsWkbTypes.GeometryType.PointGeometry
+        line_type = QgsWkbTypes.GeometryType.LineGeometry
 
         if geom_type == point_type:
             pt = geom.asPoint()

@@ -238,7 +238,7 @@ class OSRMClient:
             # QGIS gives no message when the timeout stops the request.
             msg = blocking.errorMessage() or f"no answer in {self.timeout} s"
             QgsMessageLog.logMessage(
-                f"OSRM network error: {msg}", "Routing Plan", Qgis.Critical,
+                f"OSRM network error: {msg}", "Routing Plan", Qgis.MessageLevel.Critical,
             )
             raise OSRMError("network", err_code, msg)
 
@@ -254,6 +254,6 @@ class OSRMClient:
             return data
 
         QgsMessageLog.logMessage(
-            f"OSRM HTTP {status}: {raw[:500]}", "Routing Plan", Qgis.Warning,
+            f"OSRM HTTP {status}: {raw[:500]}", "Routing Plan", Qgis.MessageLevel.Warning,
         )
         raise _classify_error(status, raw)

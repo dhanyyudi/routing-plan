@@ -86,7 +86,7 @@ def build_isochrone_layer(response: dict[str, Any], name: str = "Isochrones") ->
         layer.setRenderer(renderer)
     except Exception as e:
         QgsMessageLog.logMessage(
-            f"Isochrone style fallback: {e}", "Routing Plan", Qgis.Warning,
+            f"Isochrone style fallback: {e}", "Routing Plan", Qgis.MessageLevel.Warning,
         )
         sym = QgsFillSymbol.createSimple({
             "color": "#40bf40",
