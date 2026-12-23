@@ -45,9 +45,8 @@ The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. I
 
 ### From the QGIS plugin repository
 
-1. In QGIS, open **Plugins → Manage and Install Plugins → Settings**.
-2. Turn on **Show also experimental plugins**.
-3. Find **Routing Plan** and install it.
+1. In QGIS, open **Plugins → Manage and Install Plugins → All**.
+2. Find **Routing Plan** and install it.
 
 ### From a ZIP file
 
