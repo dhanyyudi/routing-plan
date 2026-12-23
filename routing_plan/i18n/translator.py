@@ -33,3 +33,8 @@ def get_translator():
 
 def tr(key, **kwargs):
     return get_translator()._(key, **kwargs)
+
+
+def language():
+    """Language of the interface: ``en`` or ``id``."""
+    return get_translator()._lang

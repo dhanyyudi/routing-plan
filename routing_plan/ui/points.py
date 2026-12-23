@@ -12,7 +12,7 @@ from ..core.valhalla_client import decode_polyline6, shape_points
 from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
 from .theme import colors
-from .widgets import PillGroup, button, label
+from .widgets import FlowLayout, PillGroup, button, label, section
 
 
 class PointTable(QTableWidget):
@@ -125,6 +125,34 @@ def points_from_layer(parent):
     return load_from_layer(layers[names.index(name)]) if ok else None
 
 
+def point_list(dialog, title, table):
+    """``table`` under a title and the buttons that fill it."""
+    def load(source):
+        try:
+            points = source(dialog)
+        except Exception as e:
+            dialog.show_problem(tr("load_failed", error=e))
+            return
+        if points is not None:
+            table.set_points(points)
+
+    table.setMinimumHeight(200)
+    buttons = FlowLayout(spacing=4)
+    for text, variant, callback in (
+        (tr("add_from_map"), None, lambda: dialog.pick_on_map(
+            lambda lat, lon: table.set_points([*table.points, Waypoint(lat=lat, lon=lon)])
+        )),
+        (tr("add_from_file"), None, lambda: load(points_from_file)),
+        (tr("add_from_layer"), None, lambda: load(points_from_layer)),
+        (tr("remove"), "quiet", table.remove_selected),
+        (tr("clear_all"), "quiet", lambda: table.set_points([])),
+    ):
+        widget = button(text, variant)
+        widget.clicked.connect(callback)
+        buttons.addWidget(widget)
+    return section(title, buttons, table)
+
+
 class PointField(QWidget):
     """Latitude and longitude of one point, with a button to pick it."""
 
@@ -149,6 +177,8 @@ class PointField(QWidget):
         spin.setDecimals(6)
         spin.setSingleStep(0.001)
         spin.setPrefix(prefix)
+        # The default minimum is so wide that it pushes the button out of view.
+        spin.setMinimumWidth(140)
         return spin
 
     def set_point(self, lat, lon):

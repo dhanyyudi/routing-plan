@@ -1,3 +1,3 @@
-from .translator import tr
+from .translator import language, tr
 
-__all__ = ["tr"]
+__all__ = ["language", "tr"]

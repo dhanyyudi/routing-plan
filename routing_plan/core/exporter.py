@@ -9,6 +9,10 @@ from .maneuver_formatter import (
     format_total_summary,
     unicode_for_maneuver_type,
 )
+from .road_costs import (
+    road_rules_text, toll_rows_html, toll_source_note, toll_title, toll_total,
+    toll_warning,
+)
 from .valhalla_client import decode_polyline6
 
 
@@ -49,6 +53,7 @@ def export_html(response, output_path, template_path=None):
         duration=summary["duration"],
         length_km=str(summary["length_km"]),
         time_min=str(summary["time_min"]),
+        costs=_build_costs_html(response),
         maneuver_rows=_build_maneuver_rows_html(rows),
         # A name with "</script>" would end the script of the page.
         geojson_data=json.dumps(geojson_data).replace("</", "<\\/"),
@@ -58,6 +63,27 @@ def export_html(response, output_path, template_path=None):
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(html)
     return output_path
+
+
+def _cost_texts(response):
+    """The odd-even result and the toll total, for the exports. Can be empty."""
+    tolls = response.get("trip", {}).get("tolls")
+    texts = [road_rules_text(response)]
+    if tolls:
+        texts += [f"{toll_title(tolls)}: {toll_total(tolls)}", toll_warning(tolls)]
+    return [text for text in texts if text]
+
+
+def _build_costs_html(response):
+    texts = _cost_texts(response)
+    if not texts:
+        return ""
+    tolls = response.get("trip", {}).get("tolls") or {}
+    lines = "".join(f"<p>{escape(text)}</p>" for text in texts)
+    source = toll_source_note(tolls)
+    if source:
+        source = f"<p>{escape(source)}</p>"
+    return f'<div class="costs">{lines}{toll_rows_html(tolls)}{source}</div>'
 
 
 def export_geojson(response, output_path):
@@ -77,6 +103,9 @@ def export_kml(response, output_path):
         "  <Document>",
         "    <name>Routing Plan</name>",
     ]
+    costs = " ".join(_cost_texts(response))
+    if costs:
+        lines.append(f"    <description>{escape(costs)}</description>")
 
     units = response.get("trip", {}).get("units", "kilometers")
 
@@ -129,7 +158,8 @@ def export_kml(response, output_path):
     return output_path
 
 
-def export_geopackage(route_layer, maneuvers_layer, output_path):
+def export_geopackage(route_layer, maneuvers_layer, output_path, tolls_layer=None):
+    """``tolls_layer`` becomes a table, when the route has toll roads."""
     from qgis.core import QgsVectorFileWriter
 
     options = QgsVectorFileWriter.SaveVectorOptions()
@@ -142,14 +172,16 @@ def export_geopackage(route_layer, maneuvers_layer, output_path):
     if error[0] != 0:
         raise RuntimeError(f"Failed to write route layer: {error}")
 
-    options.layerName = "maneuvers"
     options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
-    error = QgsVectorFileWriter.writeAsVectorFormatV3(
-        maneuvers_layer, output_path,
-        maneuvers_layer.transformContext(), options,
-    )
-    if error[0] != 0:
-        raise RuntimeError(f"Failed to write maneuvers layer: {error}")
+    for name, layer in (("maneuvers", maneuvers_layer), ("tolls", tolls_layer)):
+        if layer is None:
+            continue
+        options.layerName = name
+        error = QgsVectorFileWriter.writeAsVectorFormatV3(
+            layer, output_path, layer.transformContext(), options,
+        )
+        if error[0] != 0:
+            raise RuntimeError(f"Failed to write {name} layer: {error}")
 
     return output_path
 
@@ -218,10 +250,17 @@ def _build_geojson(response):
                 },
             })
 
-    return {
+    collection = {
         "type": "FeatureCollection",
         "features": features,
     }
+    # They belong to the whole route, not to one leg.
+    tolls, rules = response.get("trip", {}).get("tolls"), response.get("road_rules")
+    if tolls:
+        collection["tolls"] = tolls
+    if rules:
+        collection["road_rules"] = rules
+    return collection
 
 
 def _build_maneuver_rows_html(rows):
@@ -275,6 +314,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .header h1 { font-size: 18px; color: #202124; }
 .header .summary { font-size: 24px; font-weight: 700; color: #1a73e8; margin: 4px 0; }
 .header .detail { font-size: 13px; color: #5f6368; }
+.costs { padding: 12px 16px; border-bottom: 1px solid #e8eaed; font-size: 13px; color: #202124; }
+.costs p { margin-bottom: 6px; }
+.costs td { padding: 4px 0; vertical-align: top; }
 .maneuver-list { padding: 0; }
 .maneuver-item { display: flex; align-items: flex-start; padding: 12px 16px;
     border-bottom: 1px solid #f1f3f4; gap: 12px; }
@@ -294,6 +336,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <div class="summary">$distance · $duration</div>
       <div class="detail">$length_km km · $time_min menit</div>
     </div>
+    $costs
     <div class="maneuver-list">
       $maneuver_rows
     </div>

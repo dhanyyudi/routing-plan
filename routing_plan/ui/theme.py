@@ -80,6 +80,7 @@ QScrollArea, QScrollArea > QWidget > QWidget#rpPage { background: $bg; border: n
 QLabel { background: transparent; color: $text; font-size: 13px; }
 QLabel[role="title"] { font-size: 20px; font-weight: 700; }
 QLabel[role="summary"] { font-size: 22px; font-weight: 700; }
+QLabel[role="total"] { font-size: 16px; font-weight: 700; }
 QLabel[role="section"] {
     color: $text_muted; font-family: $mono; font-size: 11px;
 }

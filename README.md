@@ -17,6 +17,9 @@ Each source has different features:
 | Feature | NusaRoad | Valhalla | OSRM |
 |---|---|---|---|
 | Route with directions | Yes | Yes | Yes |
+| Odd-even plates (Jakarta) | Yes | No | No |
+| Toll prices | Yes | No | No |
+| Fleet Routes | With an API key | No | No |
 | Fastest order of stops | Custom API plan | Yes | Yes |
 | Isochrones | Yes | Yes | No |
 | OD Matrix | Yes | Yes | Yes |
@@ -25,9 +28,9 @@ Each source has different features:
 | Elevation Profile | No | Yes | No |
 | Expansion (debug) | No | Yes | No |
 
-Without an API key, NusaRoad runs in demo mode. It permits routes with 10 points, a matrix of 5 × 5, and isochrones of 30 minutes or 15 km. Each network can send 6 requests per minute and 20 per hour. All users together also have a daily limit.
+Without an API key, NusaRoad runs in demo mode. It permits routes with 10 points, a matrix of 5 × 5, and isochrones of 30 minutes or 15 km. Each network can send 6 requests per minute and 20 per hour. All users together also have a daily limit. The demo mode has no fleet routes.
 
-The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. It permits isochrones of 30 minutes or 15 km, with 2 contours.
+The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. It permits isochrones of 30 minutes or 15 km, with 2 contours. It permits fleet routes with 20 different locations and 5 vehicles.
 
 ## Features
 
@@ -35,6 +38,9 @@ The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. I
 - Vehicles: car, motorcycle, scooter, taxi, van, light truck 4 t, truck, bus, bicycle and walking (the list depends on the route source)
 - Avoid motorways, toll roads, ferries, tracks or living streets
 - Leave now, depart at a time, or arrive by a time
+- Odd-even rule of Jakarta: choose the last digit of the plate. The full plate number is not necessary
+- Toll prices in rupiah, with the total and the price of each section
+- Fleet routes: divide stops over several vehicles, each with its own type, plate and maximum number of stops
 - Directions panel, and one color for each leg on the map
 - Export to HTML, GeoJSON, KML and GeoPackage
 - Archive routes as named layer groups
@@ -78,10 +84,32 @@ QGIS stores the key encrypted in its authentication database. QGIS can ask for y
 2. Choose the route source.
 3. In **Points**, add at least 2 points.
 4. In **Vehicle**, choose a vehicle.
-5. In **Options**, set what to avoid, the time, and the language of the directions.
+5. In **Options**, set what to avoid, the time, the plate, the toll prices, and the language of the directions.
 6. Click **Compute route**.
 
 The other tools are in the **Routing Plan** menu of the QGIS menu bar.
+
+### Odd-even plates and toll prices
+
+These options are for NusaRoad only.
+
+- The plate applies to cars, vans and trucks. The server uses the odd-even rule for the date and time of departure. Set **Depart at** to test a rush hour.
+- Sometimes there is no other way. Then the directions panel tells how much of the route is still on odd-even roads.
+- Toll prices apply to cars, taxis, vans, trucks and buses. If the server has no price for a section, the panel gives the name of that section and shows the total as a minimum.
+- For the **Truck** vehicle, you can choose the toll class. **Automatic** uses the weight of the truck.
+
+## Plan fleet routes
+
+Fleet routes need a NusaRoad API key. The Free plan is enough.
+
+1. Open **Routing Plan → Fleet Routes**.
+2. In **Depot**, set the point where the vehicles start.
+3. In **Stops**, add the stops.
+4. In **Vehicles**, set the type, the maximum number of stops and the plate of each vehicle.
+5. Set the departure time and the time at each stop.
+6. Click **Divide the stops**.
+
+The result has two layers. **Fleet routes** has one line for each vehicle, with its distance, driving time and toll price. **Fleet stops** has the order and the arrival time of each stop. Stops without a vehicle are grey.
 
 ## Privacy
 

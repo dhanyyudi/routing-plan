@@ -10,7 +10,7 @@ class ValhallaNavigatorPlugin:
     """QGIS hookpoint. Installs a top-level "Routing Plan" menu in the
     main menu bar (next to Processing / Window / Help) plus a toolbar
     button. Mirrors the menu-bar pattern used by HCMGIS and similar
-    feature-rich plugins so the seven Routing Plan workflows are
+    feature-rich plugins so the Routing Plan workflows are
     discoverable without digging into Plugins → ..."""
 
     def __init__(self, iface):
@@ -61,6 +61,9 @@ class ValhallaNavigatorPlugin:
         )
         self.matrix_action = self._make_action(
             tr("matrix_title") + "…", self.open_matrix,
+        )
+        self.fleet_action = self._make_action(
+            tr("fleet_title") + "…", self.open_fleet,
         )
         self.match_action = self._make_action(
             tr("match_title") + "…", self.open_match,
@@ -124,6 +127,10 @@ class ValhallaNavigatorPlugin:
     def open_matrix(self):
         from .ui.matrix_dialog import MatrixDialog
         self.core.show_dialog(MatrixDialog)
+
+    def open_fleet(self):
+        from .ui.fleet_dialog import FleetDialog
+        self.core.show_dialog(FleetDialog)
 
     def open_match(self):
         from .ui.match_dialog import MatchDialog

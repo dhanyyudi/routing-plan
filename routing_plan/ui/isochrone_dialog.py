@@ -5,6 +5,7 @@ from qgis.PyQt.QtWidgets import QDoubleSpinBox, QHBoxLayout, QSpinBox, QWidget
 from ..core.core import client_for
 from ..i18n import tr
 from .points import PointField
+from .road_rules import DepartureRules
 from .widgets import FlowLayout, PillGroup, RoutingDialog, button, form_rows, label, scroll_page, section
 
 # From the nearest contour to the farthest.
@@ -58,9 +59,11 @@ class IsochroneDialog(RoutingDialog):
         self.generalize.setSuffix(" m")
         self.generalize.setSpecialValueText(tr("default_value"))
 
+        self.road_rules = DepartureRules(self)
         return scroll_page(
             section(tr("iso_origin"), self.origin),
             section(tr("vehicle_label"), self.mode_group),
+            self.road_rules,
             section(tr("iso_contours_label"), self.metric, values, buttons),
             section(
                 tr("iso_shape_label"),
@@ -113,37 +116,28 @@ class IsochroneDialog(RoutingDialog):
 
     def _on_compute(self):
         origin = self.origin.waypoint()
-        client = client_for(self.engine())
+        client = client_for(self.engine(), self.road_rules.vmm())
         mode, contours = self.mode_group.value(), self.contours()
         denoise = self.denoise.value()
         generalize = self.generalize.value() or None
+        date_time = self.road_rules.date_time()
 
         self.run_task(
             tr("iso_loading"),
             lambda: client.isochrone(
                 {"lat": origin.lat, "lon": origin.lon}, mode, contours,
-                denoise=denoise, generalize=generalize,
+                denoise=denoise, generalize=generalize, date_time=date_time,
             ),
             self._on_done,
         )
 
     def _on_done(self, response):
         from ..core.isochrone_renderer import build_isochrone_layer
+        from ..core.road_costs import road_rules_text
+        from ..core.route_renderer import remove_layers
         from ..core.settings import PluginSettings
 
         if PluginSettings.get_auto_clear_previous():
-            self._remove_previous()
+            remove_layers(tr("iso_layer_name"))
         build_isochrone_layer(response, tr("iso_layer_name"))
-        self.show_success(tr("iso_done"))
-
-    @staticmethod
-    def _remove_previous():
-        from qgis.core import QgsProject
-
-        project = QgsProject.instance()
-        group = project.layerTreeRoot().findGroup("Routing Plan")
-        if group:
-            project.removeMapLayers([
-                node.layer().id() for node in group.findLayers()
-                if node.layer() and node.layer().name() == tr("iso_layer_name")
-            ])
+        self.show_success(" ".join(filter(None, (tr("iso_done"), road_rules_text(response)))))

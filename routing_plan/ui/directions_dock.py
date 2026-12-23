@@ -5,7 +5,10 @@ from functools import lru_cache
 from qgis.PyQt.QtCore import QByteArray, Qt, QSize, QRect, QRectF
 from qgis.PyQt.QtGui import QColor, QFont, QPainter, QPen
 from qgis.PyQt.QtSvg import QSvgRenderer
-from qgis.PyQt.QtWidgets import QStyledItemDelegate, QStyle
+from qgis.PyQt.QtWidgets import (
+    QFrame, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout,
+    QWidget,
+)
 
 from ..core.maneuver_formatter import (
     format_distance,
@@ -13,9 +16,13 @@ from ..core.maneuver_formatter import (
     icon_for_maneuver_type,
     icon_path,
 )
+from ..core.road_costs import (
+    road_rules_text, toll_rows_html, toll_source_note, toll_title, toll_total,
+    toll_warning,
+)
 from ..i18n import tr
 from .theme import apply_theme, colors
-from .widgets import FlowLayout, button, label, section
+from .widgets import FlowLayout, Note, button, label, section
 
 ICON_ROLE = Qt.ItemDataRole.UserRole + 3
 
@@ -118,6 +125,62 @@ class DirectionItemDelegate(QStyledItemDelegate):
         return QSize(0, self.ITEM_HEIGHT)
 
 
+class TollReceipt(QWidget):
+    """Total toll price, the price of each section, and what is missing."""
+
+    MAX_ROWS_HEIGHT = 170
+
+    def __init__(self):
+        super().__init__()
+        self._title = label("", "hint")
+        self._total = label("", "total")
+        self._warning = Note()
+        self._rows = label("", "hint")
+        self._rows.setTextFormat(Qt.TextFormat.RichText)
+        page = QWidget()
+        page.setObjectName("rpPage")
+        page_layout = QVBoxLayout(page)
+        page_layout.setContentsMargins(0, 0, 8, 0)
+        page_layout.addWidget(self._rows)
+        self._area = QScrollArea()
+        self._area.setWidgetResizable(True)
+        self._area.setFrameShape(QFrame.Shape.NoFrame)
+        self._area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._area.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self._area.setWidget(page)
+        self._source = label("", "hint")
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+        for widget in (self._title, self._total, self._warning, self._area, self._source):
+            layout.addWidget(widget)
+
+    def show_tolls(self, tolls):
+        """Show ``trip.tolls``, or hide when the route was not priced."""
+        self.setVisible(tolls is not None)
+        if tolls is None:
+            return
+        rows = toll_rows_html(tolls)
+        self._title.setText(toll_title(tolls))
+        self._total.setText(toll_total(tolls))
+        self._warning.show_message(toll_warning(tolls), "warning")
+        self._rows.setText(rows)
+        self._area.setVisible(bool(rows))
+        self._source.setText(toll_source_note(tolls))
+        self._source.setVisible(bool(self._source.text()))
+        self._fit_rows()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_rows()
+
+    def _fit_rows(self):
+        """Give the rows the height they need, up to a limit."""
+        height = self._rows.heightForWidth(max(self.width() - 8, 120))
+        self._area.setFixedHeight(min(height, self.MAX_ROWS_HEIGHT))
+
+
 class DirectionsDock:
     def __init__(self, iface):
         self.iface = iface
@@ -134,13 +197,16 @@ class DirectionsDock:
         self._last_response = None
         self._route_layer = None
         self._maneuvers_layer = None
+        self._tolls_layer = None
 
-    def show(self, response, route_layer=None, maneuvers_layer=None, lang="en"):
+    def show(self, response, route_layer=None, maneuvers_layer=None, lang="en",
+             tolls_layer=None):
         from qgis.PyQt.QtCore import Qt
 
         self._last_response = response
         self._route_layer = route_layer
         self._maneuvers_layer = maneuvers_layer
+        self._tolls_layer = tolls_layer
         self._lang = lang
 
         if self.dock_widget is None:
@@ -174,6 +240,8 @@ class DirectionsDock:
 
         self.header_label = label("", "summary")
         self.subheader_label = label("", "hint")
+        self.rules_note = Note()
+        self.toll_receipt = TollReceipt()
 
         self.export_html_btn = button("HTML", tooltip=tr("export_html_tip"))
         self.export_html_btn.clicked.connect(self._on_export_html)
@@ -203,6 +271,8 @@ class DirectionsDock:
 
         layout.addWidget(self.header_label)
         layout.addWidget(self.subheader_label)
+        layout.addWidget(self.rules_note)
+        layout.addWidget(self.toll_receipt)
         layout.addLayout(section(tr("export_label"), export_row))
         layout.addWidget(self.list_widget, 1)
         layout.addLayout(route_row)
@@ -220,6 +290,11 @@ class DirectionsDock:
         self.subheader_label.setText(
             tr("route_summary", points=waypoint_count, legs=leg_count)
         )
+        still_closed = (response.get("road_rules") or {}).get("metres")
+        self.rules_note.show_message(
+            road_rules_text(response), "warning" if still_closed else "info",
+        )
+        self.toll_receipt.show_tolls(response.get("trip", {}).get("tolls"))
 
         self._maneuver_data = []
         self.list_widget.clear()
@@ -340,7 +415,7 @@ class DirectionsDock:
             return
         try:
             from ..core.exporter import export_geopackage
-            export_geopackage(self._route_layer, self._maneuvers_layer, path)
+            export_geopackage(self._route_layer, self._maneuvers_layer, path, self._tolls_layer)
             self.iface.messageBar().pushSuccess("Routing Plan", tr("gpkg_saved", path=path))
         except Exception as e:
             self.iface.messageBar().pushCritical("Routing Plan", tr("export_gpkg_failed", error=str(e)))
@@ -411,6 +486,7 @@ class DirectionsDock:
         self._last_response = None
         self._route_layer = None
         self._maneuvers_layer = None
+        self._tolls_layer = None
 
     def unload(self):
         if self.dock_widget:
