@@ -4,7 +4,8 @@ qgisMinimumVersion=3.44
 description=Routes, isochrones, OD matrix, map matching and elevation profiles. Uses NusaRoad for Indonesia, or Valhalla and OSRM for the whole world.
 about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     clicks) with turn-by-turn directions. Three route sources: NusaRoad
-    (Indonesia, needs a free API key from https://route.dhanypedia.com),
+    (Indonesia, demo mode or a free API key from
+    https://route.dhanypedia.com),
     Valhalla and OSRM (whole world, public servers or your own). Also
     isochrones, OD matrix, map matching, elevation profiles and snap to
     road. Road data: OpenStreetMap contributors.
@@ -30,8 +31,9 @@ qgisMaximumVersion=4.99
 0.3.0 =
     - The plugin now also works in QGIS 3.44 LTR, not only in QGIS 4.
     - Add NusaRoad as a route source for Indonesia, with vehicle profiles
-      such as van and light truck 4 t. It needs an API key. QGIS stores
-      the key encrypted in its authentication database.
+      such as van and light truck 4 t. Without an API key it runs in demo
+      mode with small limits. QGIS stores your key encrypted in its
+      authentication database.
     - The old default Valhalla server no longer exists. The new default is
       the public Valhalla server of FOSSGIS (valhalla1.openstreetmap.de),
       for light use only. The address of your own Valhalla server stays.

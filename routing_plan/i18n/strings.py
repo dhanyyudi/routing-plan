@@ -22,7 +22,15 @@ ID = {
     "engine_nusaroad": "NusaRoad",
     "engine_valhalla": "Server Valhalla",
     "engine_osrm": "OSRM",
-    "nusaroad_key_needed": "NusaRoad memerlukan API key. Akun Free tidak berbayar. {link}",
+    "demo_route": "Mode demo tanpa API key: sampai 10 titik dan 20 permintaan per jam.",
+    "demo_isochrone": (
+        "Mode demo tanpa API key: 30 menit atau 15 km, 2 kontur, dan 20 permintaan per jam."
+    ),
+    "demo_matrix": "Mode demo tanpa API key: sampai 5 × 5 titik dan 20 permintaan per jam.",
+    "demo_match": (
+        "Di NusaRoad, map matching hanya tersedia di paket Custom API, dengan API key."
+    ),
+    "enter_key": "Isi API key",
     "hint_route_nusaroad": "Jaringan jalan Indonesia, memakai kuota API key Anda.",
     "hint_route_valhalla": (
         "Jaringan jalan seluruh dunia. Alamat bawaannya adalah server publik "
@@ -156,7 +164,22 @@ ID = {
     "out_of_coverage": "Ada titik di luar jangkauan data jalan. {detail}",
     "error_with_code": "{message} (kode {code})",
     "error_network": "Server tidak bisa dihubungi. Periksa koneksi internet. ({detail})",
-    "error_auth_missing": "API key NusaRoad belum diisi.",
+    "error_demo_limit": (
+        "Permintaan melebihi batas mode demo. Kurangi titik, waktu, jarak, atau kontur, "
+        "atau pakai API key sendiri. Akun Free tidak berbayar."
+    ),
+    "error_demo_quota": (
+        "Jatah mode demo sudah habis untuk saat ini. Coba lagi nanti, atau pakai API key "
+        "sendiri. Akun Free tidak berbayar."
+    ),
+    "error_demo_feature": (
+        "Mode demo tidak punya fitur ini. Map matching dan urutan tercepat memerlukan "
+        "API key dengan paket Custom API."
+    ),
+    "error_demo_unavailable": (
+        "Mode demo NusaRoad sedang tidak tersedia. Pakai API key sendiri. Akun Free "
+        "tidak berbayar."
+    ),
     "error_auth": "API key NusaRoad salah atau sudah dicabut.",
     "error_auth_browser_key": (
         "API key ini hanya berlaku untuk situs web tertentu. Untuk QGIS, buat key "
@@ -300,8 +323,9 @@ ID = {
     "settings_saved": "Pengaturan disimpan",
     "key_label": "API key NusaRoad",
     "key_hint": (
-        "Buat key di {link} dan kosongkan “Domain diizinkan”. QGIS menyimpannya "
-        "terenkripsi, dan bisa meminta master password Anda."
+        "Tanpa key, NusaRoad berjalan dalam mode demo dengan batas kecil. Buat key di "
+        "{link} dan kosongkan “Domain diizinkan”. QGIS menyimpannya terenkripsi, dan "
+        "bisa meminta master password Anda."
     ),
     "key_link": "halaman API key",
     "key_stored": "Key sudah tersimpan. Isi untuk menggantinya.",
@@ -352,7 +376,18 @@ EN = {
     "engine_nusaroad": "NusaRoad",
     "engine_valhalla": "Valhalla server",
     "engine_osrm": "OSRM",
-    "nusaroad_key_needed": "NusaRoad needs an API key. A Free account costs nothing. {link}",
+    "demo_route": "Demo mode without an API key: up to 10 points and 20 requests per hour.",
+    "demo_isochrone": (
+        "Demo mode without an API key: 30 minutes or 15 km, 2 contours, and 20 requests "
+        "per hour."
+    ),
+    "demo_matrix": (
+        "Demo mode without an API key: up to 5 × 5 points and 20 requests per hour."
+    ),
+    "demo_match": (
+        "On NusaRoad, map matching is only in the Custom API plan, with an API key."
+    ),
+    "enter_key": "Enter an API key",
     "hint_route_nusaroad": "Roads in Indonesia. Uses the quota of your API key.",
     "hint_route_valhalla": (
         "Roads of the whole world. The default address is the public Valhalla "
@@ -486,7 +521,23 @@ EN = {
     "out_of_coverage": "A point is outside the area of the road data. {detail}",
     "error_with_code": "{message} (code {code})",
     "error_network": "Could not reach the server. Check your internet connection. ({detail})",
-    "error_auth_missing": "No NusaRoad API key is set.",
+    "error_demo_limit": (
+        "This request is over the limit of the demo mode. Use fewer points, less time, "
+        "less distance or fewer contours, or use your own API key. A Free account costs "
+        "nothing."
+    ),
+    "error_demo_quota": (
+        "The demo mode has no requests left for now. Try again later, or use your own "
+        "API key. A Free account costs nothing."
+    ),
+    "error_demo_feature": (
+        "The demo mode does not have this feature. Map matching and the fastest order of "
+        "stops need an API key with the Custom API plan."
+    ),
+    "error_demo_unavailable": (
+        "The NusaRoad demo mode is not available now. Use your own API key. A Free "
+        "account costs nothing."
+    ),
     "error_auth": "The NusaRoad API key is wrong or revoked.",
     "error_auth_browser_key": (
         "This API key works only for some websites. For QGIS, create a key with "
@@ -629,8 +680,9 @@ EN = {
     "settings_saved": "Settings saved",
     "key_label": "NusaRoad API key",
     "key_hint": (
-        "Create a key on the {link} and leave “Allowed domains” empty. QGIS stores "
-        "it encrypted, and can ask for your master password."
+        "Without a key, NusaRoad runs in demo mode with small limits. Create a key on "
+        "the {link} and leave “Allowed domains” empty. QGIS stores it encrypted, and "
+        "can ask for your master password."
     ),
     "key_link": "API keys page",
     "key_stored": "A key is stored. Type here to replace it.",

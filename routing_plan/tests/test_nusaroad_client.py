@@ -11,7 +11,7 @@ from routing_plan.core.engine import (  # noqa: E402
     FEATURE_ENGINES, NUSAROAD_PROFILES, base_costing, costings_for,
 )
 from routing_plan.core.nusaroad_client import (  # noqa: E402
-    NUSAROAD_ENDPOINT, NusaRoadClient,
+    NUSAROAD_DEMO_ENDPOINT, NUSAROAD_ENDPOINT, NusaRoadClient,
 )
 from routing_plan.core.valhalla_client import (  # noqa: E402
     ValhallaClient, ValhallaError, _classify_error,
@@ -36,7 +36,7 @@ def sent(monkeypatch):
 
 class TestRequests:
     def test_default_endpoint(self):
-        assert NusaRoadClient().endpoint == NUSAROAD_ENDPOINT
+        assert NusaRoadClient(authcfg="abc1234").endpoint == NUSAROAD_ENDPOINT
 
     @pytest.mark.parametrize("mode", [value for value, _ in NUSAROAD_PROFILES])
     def test_every_profile_is_sent_as_profile(self, sent, mode):
@@ -81,11 +81,12 @@ class TestRequests:
         assert "date_time" not in sent[0][1]
         assert sent[1][1]["date_time"]["type"] == 1
 
-    def test_no_request_without_a_key(self, sent):
-        with pytest.raises(ValhallaError) as error:
-            NusaRoadClient().route(POINTS, "car")
-        assert error.value.kind == "auth_missing"
-        assert sent == []
+    def test_demo_server_without_a_key(self, sent):
+        client = NusaRoadClient(endpoint=NUSAROAD_ENDPOINT)
+        client.route(POINTS, "car")
+        assert client.endpoint == NUSAROAD_DEMO_ENDPOINT
+        assert client.authcfg == ""
+        assert sent[0][1]["vmm"] == {"profile": "car"}
 
     def test_missing_endpoints_are_refused(self, sent):
         with pytest.raises(ValhallaError) as error:
@@ -104,6 +105,11 @@ class TestErrors:
         (429, "quota_exceeded", "quota"),
         (503, "upstream_unavailable", "unavailable"),
         (400, "something_new", "invalid"),
+        (400, "outside_service_area", "out_of_coverage"),
+        (413, "demo_limit", "demo_limit"),
+        (429, "demo_quota", "demo_quota"),
+        (403, "demo_feature", "demo_feature"),
+        (503, "demo_unavailable", "demo_unavailable"),
     ])
     def test_nusaroad_codes(self, status, code, kind):
         body = json.dumps({"error": {"code": code, "message": "text"}})

@@ -100,6 +100,13 @@ NUSAROAD_ERROR_KINDS = {
     "upstream_unavailable": "unavailable",
     "not_ready": "unavailable",
     "upstream_timeout": "unavailable",
+    "upstream_unreachable": "unavailable",
+    "outside_service_area": "out_of_coverage",
+    # Only from the demo server, for requests without a key.
+    "demo_limit": "demo_limit",
+    "demo_quota": "demo_quota",
+    "demo_feature": "demo_feature",
+    "demo_unavailable": "demo_unavailable",
 }
 
 

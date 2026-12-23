@@ -15,7 +15,7 @@ def client_for(engine):
         auth.unlock()
         return NusaRoadClient(
             endpoint=endpoint, timeout=timeout,
-            authcfg=PluginSettings.get_nusaroad_authcfg(),
+            authcfg=PluginSettings.get_nusaroad_authcfg() if auth.has_api_key() else "",
         )
     if engine == "osrm":
         from .osrm_client import OSRMClient

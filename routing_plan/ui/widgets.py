@@ -389,9 +389,9 @@ class RoutingDialog(QDialog):
     def _update_engine_note(self):
         engine = self.engine()
         if engine == "nusaroad" and not auth.has_api_key():
-            self.engine_note.show_message(
-                tr("nusaroad_key_needed", link=link("settings", tr("open_settings"))), "warning",
-            )
+            text = tr(f"demo_{self.feature}") + " " + link("settings", tr("enter_key"))
+            # The demo has no map matching.
+            self.engine_note.show_message(text, "warning" if self.feature == "match" else "info")
         else:
             self.engine_note.show_message(self.engine_hint(engine), "info")
 

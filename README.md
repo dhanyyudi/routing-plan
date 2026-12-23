@@ -8,7 +8,7 @@ Routes with turn-by-turn directions, isochrones, OD matrix and map matching for 
 
 | Source | Area | What you need |
 |---|---|---|
-| [NusaRoad](https://route.dhanypedia.com) (default) | Indonesia | An API key. A Free account costs nothing. |
+| [NusaRoad](https://route.dhanypedia.com) (default) | Indonesia | Nothing for the demo mode, which has small limits. For more, an API key. A Free account costs nothing. |
 | [Valhalla](https://github.com/valhalla/valhalla) server | The whole world, or the area of your own server | Nothing. The default is the [public server of FOSSGIS](https://valhalla.openstreetmap.de), for light use only. You can enter the address of your own server in Settings. |
 | [OSRM](https://project-osrm.org/) | The whole world | Nothing. The default is the public demo server, for light use only. |
 
@@ -24,6 +24,8 @@ Each source has different features:
 | Snap to Road | No | Yes | Yes |
 | Elevation Profile | No | Yes | No |
 | Expansion (debug) | No | Yes | No |
+
+Without an API key, NusaRoad runs in demo mode. It permits routes with 10 points, a matrix of 5 × 5, and isochrones of 30 minutes or 15 km. Each network can send 6 requests per minute and 20 per hour. All users together also have a daily limit.
 
 The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. It permits isochrones of 30 minutes or 15 km, with 2 contours.
 
@@ -63,7 +65,7 @@ ln -s "$(pwd)/routing-plan/routing_plan" \
 
 For QGIS 4, replace `QGIS3` with `QGIS4`. The code must work with both PyQt5 and PyQt6: import Qt from `qgis.PyQt`, and write enums with their full name, for example `Qt.AlignmentFlag.AlignLeft`.
 
-## Set up NusaRoad
+## Use your own NusaRoad key
 
 1. Make an account at [route.dhanypedia.com](https://route.dhanypedia.com).
 2. Create an API key. Leave **Allowed domains** empty, because QGIS is not a website.
