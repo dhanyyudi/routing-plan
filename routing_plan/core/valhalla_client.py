@@ -2,7 +2,7 @@ import json
 
 from .settings import DEFAULT_ENDPOINT_VALHALLA
 
-USER_AGENT = b"RoutingPlanQGIS/0.3.1"
+USER_AGENT = b"RoutingPlanQGIS/1.0.0"
 # The public Valhalla server asks published apps to send this header.
 CLIENT_ID = b"routing-plan-qgis"
 

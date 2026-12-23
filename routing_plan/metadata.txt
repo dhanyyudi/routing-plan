@@ -10,7 +10,7 @@ about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     isochrones, OD matrix, map matching, elevation profiles and snap to
     road. Road data: OpenStreetMap contributors.
     The coordinates of your points go to the route source that you choose.
-version=0.3.1
+version=1.0.0
 author=Dhany Yudi Prasetyo
 email=dhanyyudi.prasetyo@gmail.com
 tracker=https://github.com/dhanyyudi/routing-plan/issues
@@ -18,7 +18,7 @@ repository=https://github.com/dhanyyudi/routing-plan
 homepage=https://github.com/dhanyyudi/routing-plan
 category=Plugins
 icon=icons/icon.png
-experimental=True
+experimental=False
 deprecated=False
 tags=routing,navigation,valhalla,osrm,nusaroad,indonesia,isochrone,directions,osm
 hasProcessingProvider=no
@@ -28,7 +28,11 @@ server=False
 qgisMaximumVersion=4.99
 
 # Keep the changelog in [general]. plugins.qgis.org reads no other section.
-changelog=0.3.1
+changelog=1.0.0
+    - First stable version. The plugin is no longer experimental.
+    - New logo in the toolbar and on plugins.qgis.org.
+    - No functional changes since 0.3.1.
+  0.3.1
     - Fix the problems that the scan of plugins.qgis.org found in 0.3.0:
       one Bandit B110 finding and old enum names for Qt6.
     - No functional changes. 0.3.0 was not available on plugins.qgis.org.
