@@ -208,12 +208,9 @@ def _apply_maneuver_style(layer):
             categories.append(QgsRendererCategory(i, sym, f"Leg {i + 1}"))
         renderer = QgsCategorizedSymbolRenderer("leg_index", categories)
         layer.setRenderer(renderer)
-        try:
-            layer.setScaleBasedVisibility(True)
-            layer.setMaximumScale(1)
-            layer.setMinimumScale(MANEUVER_MAX_SCALE)
-        except Exception:
-            pass
+        layer.setScaleBasedVisibility(True)
+        layer.setMaximumScale(1)
+        layer.setMinimumScale(MANEUVER_MAX_SCALE)
     except Exception:
         symbol = QgsMarkerSymbol.createSimple({
             "name": "circle",
@@ -292,7 +289,7 @@ def _apply_stops_style(layer):
     except Exception as e:
         QgsMessageLog.logMessage(
             f"Stops categorized renderer failed, fallback to simple: {e}",
-            "Routing Plan", Qgis.Warning,
+            "Routing Plan", Qgis.MessageLevel.Warning,
         )
         layer.setRenderer(QgsSingleSymbolRenderer(_marker(STOP_MID_COLOR, STOP_MID_RADIUS)))
 
@@ -314,7 +311,7 @@ def _apply_stops_style(layer):
     except Exception as e:
         QgsMessageLog.logMessage(
             f"Stops labeling failed (non-fatal): {e}",
-            "Routing Plan", Qgis.Warning,
+            "Routing Plan", Qgis.MessageLevel.Warning,
         )
 
     layer.triggerRepaint()

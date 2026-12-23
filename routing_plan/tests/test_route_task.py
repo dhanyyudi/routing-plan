@@ -48,8 +48,8 @@ def mock_qgis():
     mock_qgis_core.QgsTask = MockQgsTask
     mock_qgis_core.QgsMessageLog = MagicMock()
     mock_qgis_core.Qgis = MagicMock()
-    mock_qgis_core.Qgis.Info = 3
-    mock_qgis_core.Qgis.Warning = 1
+    mock_qgis_core.Qgis.MessageLevel.Info = 0
+    mock_qgis_core.Qgis.MessageLevel.Warning = 1
     sys.modules["qgis.core"] = mock_qgis_core
     yield
     if old_qgis_core is not None:

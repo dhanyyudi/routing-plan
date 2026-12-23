@@ -143,7 +143,7 @@ def export_geopackage(route_layer, maneuvers_layer, output_path):
         raise RuntimeError(f"Failed to write route layer: {error}")
 
     options.layerName = "maneuvers"
-    options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
+    options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
     error = QgsVectorFileWriter.writeAsVectorFormatV3(
         maneuvers_layer, output_path,
         maneuvers_layer.transformContext(), options,

@@ -46,9 +46,11 @@ class RouteTask(QgsTask):
     def finished(self, result):
         if not result and self.error:
             QgsMessageLog.logMessage(
-                f"RouteTask failed: {self.error.message}", "Routing Plan", Qgis.Warning
+                f"RouteTask failed: {self.error.message}", "Routing Plan", Qgis.MessageLevel.Warning
             )
 
     def cancel(self):
-        QgsMessageLog.logMessage("Route computation cancelled by user", "Routing Plan", Qgis.Info)
+        QgsMessageLog.logMessage(
+            "Route computation cancelled by user", "Routing Plan", Qgis.MessageLevel.Info
+        )
         super().cancel()
