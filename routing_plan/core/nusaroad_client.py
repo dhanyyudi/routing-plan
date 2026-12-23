@@ -59,10 +59,10 @@ class NusaRoadClient(ValhallaClient):
             del body["costing"]
             body["vmm"] = {"profile": mode}
 
-        # The API has no Indonesian instructions yet; the plugin translates
-        # the English ones itself.
         if "directions_options" in body:
-            body["directions_options"] = {**body["directions_options"], "language": "en-US"}
+            options = body["directions_options"]
+            language = "id-ID" if options.get("language") == "id" else "en-US"
+            body["directions_options"] = {**options, "language": language}
 
         # Type 3 (time-independent) is not in the API. Without a date_time the
         # route is time-independent too.

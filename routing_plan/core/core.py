@@ -1,4 +1,4 @@
-from .maneuver_formatter import translate_instruction
+from .instruction_translator import translate_instruction
 from .route_renderer import build_route_layer, build_maneuvers_layer, build_stops_layer
 
 
@@ -37,6 +37,7 @@ class ValhallaNavigatorCore:
         self._last_lang = "en"
         self._active_task = None
         self._progress_item = None
+        self._error_item = None
 
     def show_dialog(self, dialog_class):
         """Show a feature window. Closing it keeps its contents, so a second
@@ -84,6 +85,8 @@ class ValhallaNavigatorCore:
         task.taskTerminated.connect(lambda: self._on_task_failed(task))
 
         self._active_task = task
+        self._remove_message(self._error_item)
+        self._error_item = None
         self._show_progress()
 
         from qgis.core import QgsApplication
@@ -120,10 +123,15 @@ class ValhallaNavigatorCore:
             self._active_task.cancel()
         self._clear_progress()
 
+    def _remove_message(self, item):
+        # The user can close a message. Then Qt deletes it, and a call with it fails.
+        bar = self.iface.messageBar()
+        if item is not None and item in bar.items():
+            bar.popWidget(item)
+
     def _clear_progress(self):
-        if self._progress_item:
-            self.iface.messageBar().popWidget(self._progress_item)
-            self._progress_item = None
+        self._remove_message(self._progress_item)
+        self._progress_item = None
 
     def _on_task_completed(self, task):
         from ..i18n import tr
@@ -228,6 +236,7 @@ class ValhallaNavigatorCore:
         level = Qgis.MessageLevel.Critical
         if error.kind in ("out_of_coverage", "rate_limited", "unavailable"):
             level = Qgis.MessageLevel.Warning
+        self._error_item = message
         bar.pushWidget(message, level)
 
     def unload(self):

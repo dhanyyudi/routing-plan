@@ -2,7 +2,7 @@
 
 OSRM sends only a type, a direction and a street name, so the text of the
 instruction is made here. It uses the English sentences of Valhalla, which
-``maneuver_formatter.translate_instruction`` can translate.
+``instruction_translator.translate_instruction`` can translate.
 
 This module has no Qt or QGIS dependencies, so plain pytest can test it.
 """

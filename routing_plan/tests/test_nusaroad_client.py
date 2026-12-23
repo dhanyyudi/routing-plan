@@ -68,11 +68,12 @@ class TestRequests:
         assert body["vmm"] == {"profile": "van"}
         assert body["costing_options"] == options
 
-    def test_instructions_are_always_english(self, sent):
+    @pytest.mark.parametrize("language, tag", [("id", "id-ID"), ("en", "en-US")])
+    def test_language_is_a_full_tag(self, sent, language, tag):
         NusaRoadClient(authcfg="abc1234").route(
-            POINTS, "car", directions_options={"language": "id", "units": "miles"},
+            POINTS, "car", directions_options={"language": language, "units": "miles"},
         )
-        assert sent[0][1]["directions_options"] == {"language": "en-US", "units": "miles"}
+        assert sent[0][1]["directions_options"] == {"language": tag, "units": "miles"}
 
     def test_time_independent_type_is_removed(self, sent):
         client = NusaRoadClient(authcfg="abc1234")

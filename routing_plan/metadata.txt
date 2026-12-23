@@ -50,6 +50,9 @@ qgisMaximumVersion=4.99
       right turn had the icon for a slight right turn.
     - Fix: OSRM directions had only a street name, or no text. Now they
       tell what to do, in English or Indonesian.
+    - Fix: Indonesian directions contained English words. Now the server
+      writes them, if it can.
+    - Fix: an old error message stayed on the map after a new route.
     - Fix: the map now shows the full route, not only the stops.
     - Fix: isochrones lost the holes in areas and had contour value 0.
     - Fix: the lengths of matched road segments were 1000 times too small.

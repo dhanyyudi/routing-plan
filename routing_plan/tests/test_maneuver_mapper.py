@@ -1,7 +1,7 @@
 """Tests for maneuver_mapper: OSRM step to Valhalla type and instruction."""
 
 import pytest
-from routing_plan.core.maneuver_formatter import translate_instruction
+from routing_plan.core.instruction_translator import translate_instruction
 from routing_plan.core.maneuver_mapper import osrm_instruction, osrm_to_valhalla_type
 
 
@@ -69,7 +69,7 @@ def test_uturn_goes_to_the_right_where_traffic_drives_on_the_left():
     ({"type": "new name", "modifier": "straight"}, "Jalan A",
      "Continue on Jalan A.", "Lanjut di Jalan A."),
     ({"type": "off ramp", "modifier": "slight left"}, "Jalan A",
-     "Take the exit on the left onto Jalan A.", "Ambil jalan keluar kiri ke Jalan A."),
+     "Take the exit on the left onto Jalan A.", "Ambil jalan keluar di kiri ke Jalan A."),
     ({"type": "roundabout", "exit": 2}, "Jalan A",
      "Enter the roundabout and take the 2nd exit onto Jalan A.",
      "Masuk bundaran, ambil jalan keluar ke-2 ke Jalan A."),
@@ -94,3 +94,31 @@ def test_every_instruction_has_a_translation(number, street):
     translated = translate_instruction(text, "id")
     assert translated != text
     assert " onto " not in translated
+
+
+@pytest.mark.parametrize("english, indonesian", [
+    ("Keep left to stay on Jalan A.", "Tetap kiri untuk tetap di Jalan A."),
+    ("Keep right to take Jalan A.", "Tetap kanan untuk masuk ke Jalan A."),
+    ("Keep right at the fork.", "Tetap kanan saat jalan bercabang."),
+    ("Take the exit.", "Ambil jalan keluar."),
+    ("Drive northwest on Jalan A. Continue on Jalan B.",
+     "Berkendara ke barat laut di Jalan A. Lanjut di Jalan B."),
+    ("Bike east on the cycleway.", "Bersepeda ke timur di jalur sepeda."),
+    ("Take exit 12 on the left toward Bogor.", "Ambil jalan keluar 12 di kiri ke arah Bogor."),
+    ("Turn right to take the Jagorawi ramp.", "Belok kanan untuk masuk ramp Jagorawi."),
+    ("Enter Bundaran HI and take the 3rd exit onto Jalan A.",
+     "Masuk ke Bundaran HI, ambil jalan keluar ke-3 ke Jalan A."),
+    ("Monas is on the left.", "Monas di sebelah kiri."),
+    ("Jalan A becomes Jalan B.", "Jalan A menjadi Jalan B."),
+])
+def test_english_from_an_older_valhalla_server(english, indonesian):
+    assert translate_instruction(english, "id") == indonesian
+
+
+@pytest.mark.parametrize("text", [
+    "Berkendara ke arah selatan.",
+    "Tetap di jalur kanan saat jalan bercabang.",
+    "Masuk ke bundaran dan ambil jalur keluar kedua ke Jalan Mohammad Husni Thamrin.",
+])
+def test_indonesian_from_the_server_stays(text):
+    assert translate_instruction(text, "id") == text
