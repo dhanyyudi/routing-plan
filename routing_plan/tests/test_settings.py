@@ -1,5 +1,8 @@
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
@@ -16,9 +19,18 @@ class TestSettingsDefaults:
         from routing_plan.core.settings import DEFAULT_COSTING
         assert DEFAULT_COSTING == "auto"
 
-    def test_default_language(self):
-        from routing_plan.core.settings import DEFAULT_LANGUAGE
-        assert DEFAULT_LANGUAGE == "en"
+    @pytest.mark.parametrize("locale, expected", [("id_ID", "id"), ("en_US", "en")])
+    def test_directions_use_interface_language_until_user_chooses(self, monkeypatch, locale, expected):
+        from routing_plan.core import settings
+        from routing_plan.i18n import translator
+        saved = {}
+        monkeypatch.setattr(translator, "_instance", translator.Translator(locale=locale))
+        monkeypatch.setattr(settings, "_settings", lambda: SimpleNamespace(
+            value=saved.get, setValue=saved.__setitem__))
+        assert settings.PluginSettings.get_language() == expected
+        for choice in ("en", "id"):
+            settings.PluginSettings.set_language(choice)
+            assert settings.PluginSettings.get_language() == choice
 
     def test_default_units(self):
         from routing_plan.core.settings import DEFAULT_UNITS

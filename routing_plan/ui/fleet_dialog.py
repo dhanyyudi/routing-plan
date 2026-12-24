@@ -37,8 +37,6 @@ class VehicleRow(QWidget):
         for value, text in plate_items():
             self.plate.addItem(tr("fleet_plate", plate=text), value)
         self.plate.setCurrentIndex(max(0, self.plate.findData(vehicle.plate or "")))
-        for field, width in ((self.profile, 120), (self.capacity, 150), (self.plate, 120)):
-            field.setMinimumWidth(width)
         self.remove_btn = button(tr("remove"), "quiet")
         self.remove_btn.clicked.connect(lambda: on_remove(self))
 
@@ -46,9 +44,10 @@ class VehicleRow(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
         layout.addWidget(self.number)
-        layout.addWidget(self.profile, 2)
-        layout.addWidget(self.capacity, 2)
-        layout.addWidget(self.plate, 2)
+        layout.addWidget(self.profile, 1)
+        # No stretch: the number field gets the width that its text needs in the font of the system.
+        layout.addWidget(self.capacity)
+        layout.addWidget(self.plate, 1)
         layout.addWidget(self.remove_btn)
         self.profile.currentIndexChanged.connect(lambda _: self._refresh())
         self._refresh()
@@ -101,8 +100,9 @@ class FleetDialog(RoutingDialog):
 
     def __init__(self, iface, core):
         super().__init__(iface, core)
-        self.setMinimumSize(600, 600)
-        self.resize(660, 760)
+        # Each field of a vehicle shows its longest text. A narrower window would hide the last button.
+        self.setMinimumSize(680, 600)
+        self.resize(700, 760)
         self.add_compute(tr("fleet_compute"), self._on_compute)
 
     def build_body(self):
