@@ -1,10 +1,16 @@
 from .instruction_translator import translate_instruction
-from .route_renderer import build_route_layer, build_maneuvers_layer, build_stops_layer
+from .road_costs import build_toll_layer
+from .route_renderer import (
+    build_maneuvers_layer, build_route_layer, build_stops_layer, zoom_to_result,
+)
 
 
-def client_for(engine):
+def client_for(engine, vmm=None):
     """Build a client for ``engine``. Call this on the main thread: it can
-    ask for the QGIS master password."""
+    ask for the QGIS master password.
+
+    ``vmm`` has the plate and toll price choices, for NusaRoad only.
+    """
     from .settings import PluginSettings
 
     endpoint = PluginSettings.get_endpoint_for(engine)
@@ -16,6 +22,7 @@ def client_for(engine):
         return NusaRoadClient(
             endpoint=endpoint, timeout=timeout,
             authcfg=PluginSettings.get_nusaroad_authcfg() if auth.has_api_key() else "",
+            vmm=vmm,
         )
     if engine == "osrm":
         from .osrm_client import OSRMClient
@@ -64,7 +71,8 @@ class ValhallaNavigatorCore:
             self.iface.messageBar().pushSuccess("Routing Plan", tr("settings_saved"))
 
     def compute_route(self, waypoints, costing=None, costing_options=None,
-                      directions_options=None, optimized=False, date_time=None):
+                      directions_options=None, optimized=False, date_time=None,
+                      vmm=None):
         from ..i18n import tr
         self._last_lang = (directions_options or {}).get("language", "en")
         if costing is None:
@@ -73,7 +81,7 @@ class ValhallaNavigatorCore:
 
         task = RouteTask(
             tr("calculating_route"),
-            client_for(self._settings.get_engine()),
+            client_for(self._settings.get_engine(), vmm),
             waypoints,
             costing=costing,
             costing_options=costing_options,
@@ -189,6 +197,7 @@ class ValhallaNavigatorCore:
             route_layer = build_route_layer(response)
             maneuvers_layer = build_maneuvers_layer(response)
             stops_layer = build_stops_layer(response)
+            tolls_layer = build_toll_layer(response.get("trip", {}).get("tolls") or {})
         except Exception as e:
             from qgis.core import QgsMessageLog, Qgis
             QgsMessageLog.logMessage(
@@ -201,17 +210,9 @@ class ValhallaNavigatorCore:
             from ..ui.directions_dock import DirectionsDock
             self.dock = DirectionsDock(self.iface)
         self._last_response = response
-        self.dock.show(response, route_layer, maneuvers_layer, self._last_lang)
+        self.dock.show(response, route_layer, maneuvers_layer, self._last_lang, tolls_layer)
 
-        canvas = self.iface.mapCanvas()
-        # The road can go around the stops, so show the line and the stops.
-        extent = route_layer.extent()
-        if stops_layer:
-            extent.combineExtentWith(stops_layer.extent())
-        extent = canvas.mapSettings().layerExtentToOutputExtent(route_layer, extent)
-        extent.scale(1.1)
-        canvas.setExtent(extent)
-        canvas.refresh()
+        zoom_to_result(self.iface.mapCanvas(), route_layer, stops_layer)
 
     def _show_error(self, error):
         from ..i18n import tr

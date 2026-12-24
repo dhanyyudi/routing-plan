@@ -95,6 +95,63 @@ class TestRequests:
         assert error.value.kind == "unsupported"
         assert sent == []
 
+    def test_plate_and_tolls_go_with_the_profile(self, sent):
+        rules = {"plate": "odd", "tolls": True}
+        NusaRoadClient(vmm=rules).route(POINTS, "van")
+        assert sent[0][1]["vmm"] == {"profile": "van", **rules}
+        assert rules == {"plate": "odd", "tolls": True}
+
+    def test_plate_and_tolls_go_with_a_custom_truck_size(self, sent):
+        rules = {"plate": "even", "tolls": True, "toll_class": 3}
+        NusaRoadClient(vmm=rules).route(
+            POINTS, "truck", costing_options={"truck": {"height": 3.0}},
+        )
+        assert sent[0][1]["costing"] == "truck"
+        assert sent[0][1]["vmm"] == rules
+
+    def test_matrix_and_isochrone_send_the_departure_time(self, sent):
+        client = NusaRoadClient(vmm={"plate": "odd"})
+        depart = {"type": 1, "value": "2027-01-12T08:00"}
+        client.matrix(POINTS, POINTS, "car", date_time=depart)
+        client.isochrone({"lat": -6.2, "lon": 106.8}, "car", [{"time": 10}], date_time=depart)
+        assert [body["date_time"] for _, body in sent] == [depart, depart]
+        assert [body["vmm"]["plate"] for _, body in sent] == ["odd", "odd"]
+
+    def test_fleet_body_is_sent_unchanged(self, sent):
+        NusaRoadClient(authcfg="abc1234").fleet({"vehicles": [], "jobs": []})
+        assert sent == [("/fleet", {"vehicles": [], "jobs": []})]
+
+    def test_fleet_needs_a_key(self, sent):
+        with pytest.raises(ValhallaError) as error:
+            NusaRoadClient().fleet({"vehicles": []})
+        assert error.value.kind == "needs_key"
+        assert sent == []
+
+
+class Reply:
+    def __init__(self, **headers):
+        self.headers = headers
+
+    def rawHeader(self, name):
+        return self.headers.get(name.decode().lower().replace("-", "_"), "").encode()
+
+
+class TestRoadRuleHeaders:
+    @pytest.mark.parametrize("rules,metres,expected", [
+        ("odd-even-jakarta", "120", {"active": True, "metres": 120}),
+        ("odd-even-jakarta", "", {"active": True, "metres": 0}),
+        ("none", "0", {"active": False, "metres": 0}),
+    ])
+    def test_headers_become_road_rules(self, rules, metres, expected):
+        reply = Reply(x_vmm_road_rules=rules, x_vmm_road_rules_metres=metres)
+        data = NusaRoadClient(vmm={"plate": "odd"})._read_headers({}, reply)
+        assert data == {"road_rules": expected}
+
+    def test_no_plate_or_no_header_gives_nothing(self):
+        reply = Reply(x_vmm_road_rules="truck-hours")
+        assert NusaRoadClient(vmm={"tolls": True})._read_headers({}, reply) == {}
+        assert NusaRoadClient(vmm={"plate": "odd"})._read_headers({}, Reply()) == {}
+
 
 class TestErrors:
     @pytest.mark.parametrize("status,code,kind", [
@@ -102,6 +159,9 @@ class TestErrors:
         (403, "origin_not_allowed", "auth_browser_key"),
         (403, "feature_not_allowed", "plan"),
         (400, "matrix_too_large", "too_large"),
+        (413, "fleet_too_large", "fleet_too_large"),
+        (422, "invalid_fleet", "invalid"),
+        (502, "solver_error", "unavailable"),
         (429, "rate_limited", "rate_limited"),
         (429, "quota_exceeded", "quota"),
         (503, "upstream_unavailable", "unavailable"),
@@ -144,7 +204,7 @@ class TestErrors:
 class TestEngines:
     def test_nusaroad_only_offers_what_the_api_has(self):
         offered = {f for f, engines in FEATURE_ENGINES.items() if "nusaroad" in engines}
-        assert offered == {"route", "isochrone", "matrix", "match"}
+        assert offered == {"route", "isochrone", "matrix", "fleet", "match"}
 
     def test_costing_behind_each_mode(self):
         assert base_costing("nusaroad", "light-truck-4t") == "truck"

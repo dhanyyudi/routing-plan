@@ -15,9 +15,9 @@ class TestTranslator:
         t = Translator(locale="en_US")
         assert t._("directions") == "Directions"
 
-    def test_unknown_locale_falls_back_to_id(self):
-        t = Translator(locale="fr_FR")
-        assert t._("directions") == "Petunjuk Arah"
+    def test_other_locales_get_english(self):
+        for locale in ("fr_FR", "C", ""):
+            assert Translator(locale=locale)._("directions") == "Directions", locale
 
     def test_missing_key_returns_key(self):
         t = Translator(locale="en_US")

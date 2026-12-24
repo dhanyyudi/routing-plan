@@ -46,6 +46,11 @@ ID = {
         "misalnya 10 × 10."
     ),
     "hint_match_nusaroad": "Di NusaRoad, map matching hanya tersedia di paket Custom API.",
+    "demo_fleet": (
+        "Rute armada memerlukan API key. Akun Free tidak berbayar, dan cukup untuk "
+        "20 lokasi dan 5 kendaraan."
+    ),
+    "hint_fleet_nusaroad": "Batas paket Free: 20 lokasi berbeda dan 5 kendaraan.",
 
     # ── Kendaraan ──
     "vehicle_label": "Kendaraan",
@@ -127,6 +132,35 @@ ID = {
     "time_now": "Sekarang",
     "time_depart": "Berangkat pada",
     "time_arrive": "Tiba pada",
+    "plate_label": "Digit terakhir pelat",
+    "plate_off": "Abaikan",
+    "plate_odd": "Ganjil",
+    "plate_even": "Genap",
+    "plate_hint": (
+        "Untuk aturan ganjil genap di Jakarta, pada tanggal dan jam berangkat. "
+        "Nomor pelat lengkap tidak diperlukan."
+    ),
+    "rules_on": "Hasil ini tidak memakai jalan ganjil genap yang tertutup untuk pelat Anda.",
+    "rules_left": (
+        "Aturan ganjil genap berlaku untuk pelat Anda. {distance} dari rute ini tetap lewat "
+        "jalan tersebut, karena tidak ada jalan lain."
+    ),
+    "rules_off": "Pada jam berangkat ini, aturan ganjil genap tidak berlaku untuk pelat Anda.",
+    "tolls_label": "Tarif tol",
+    "tolls_add": "Hitung tarif tol",
+    "tolls_hint": "Totalnya muncul di panel petunjuk arah, dengan rincian per ruas.",
+    "toll_class_label": "Golongan truk",
+    "toll_class_auto": "Otomatis",
+    "toll_class_hint": "Otomatis memakai berat truk. Tanpa ukuran sendiri, golongannya V.",
+    "toll_title": "Tarif tol",
+    "toll_class": "Golongan {name}",
+    "toll_none": "Tidak lewat jalan tol",
+    "toll_unknown": "Tarif belum diketahui",
+    "toll_at_least": "Minimal {total}",
+    "toll_partial": "Total belum lengkap. Tarif ruas ini belum ada di data NusaRoad: {names}.",
+    "toll_press": (
+        "Sebagian tarif diambil dari berita kenaikan tarif, belum dari tabel resmi BPJT."
+    ),
     "outside_title": "Titik di luar Indonesia",
     "outside_body": (
         "NusaRoad hanya mencakup Indonesia. Titik ini ada di luar:\n\n{points}\n\n"
@@ -196,6 +230,13 @@ ID = {
     "error_quota": "Kuota API key Anda sudah habis untuk periode ini.",
     "error_unavailable": "Server sedang tidak tersedia. Coba lagi beberapa menit lagi.",
     "error_unsupported": "Sumber rute ini tidak punya fitur tersebut.",
+    "error_needs_key": (
+        "Rute armada memerlukan API key NusaRoad. Akun Free tidak berbayar."
+    ),
+    "error_fleet_too_large": (
+        "Terlalu banyak lokasi atau kendaraan untuk paket Anda. Paket Free memuat "
+        "20 lokasi berbeda, termasuk depot, dan 5 kendaraan."
+    ),
 
     # ── Isochrone ──
     "iso_title": "Isochrone",
@@ -226,6 +267,33 @@ ID = {
     "matrix_done": "{n} pasangan dihitung. Tabelnya ada di panel Layers.",
     "matrix_no_sources": "Tambahkan minimal satu titik asal.",
     "matrix_no_targets": "Tambahkan minimal satu titik tujuan.",
+
+    # ── Armada ──
+    "fleet_title": "Rute Armada",
+    "fleet_depot": "Depot",
+    "fleet_return": "Kembali ke depot",
+    "fleet_stops": "Tujuan",
+    "fleet_vehicles": "Kendaraan",
+    "fleet_vehicles_hint": (
+        "Pelat dipakai untuk aturan ganjil genap di Jakarta, hanya untuk mobil, van, dan truk."
+    ),
+    "fleet_add_vehicle": "Tambah kendaraan",
+    "fleet_capacity_prefix": "Maks. tujuan: ",
+    "fleet_plate": "Pelat: {plate}",
+    "fleet_service": "Lama di tiap tujuan",
+    "fleet_compute": "Bagi rute",
+    "fleet_loading": "Membagi tujuan ke kendaraan…",
+    "fleet_no_stops": "Tambahkan minimal satu tujuan.",
+    "fleet_done": (
+        "{stops} tujuan untuk {vehicles} kendaraan: {distance}, {duration} di jalan. "
+        "Urutan dan jam tiba ada di layer Fleet stops."
+    ),
+    "fleet_tolls": "Tarif tol: {total}.",
+    "fleet_idle": "Tidak dipakai: kendaraan {numbers}.",
+    "fleet_left": (
+        "{n} tujuan tidak kebagian kendaraan. Tambah kendaraan, atau naikkan batas tujuannya."
+    ),
+    "fleet_unreachable": "Tidak ada jalan ke tujuan di baris {rows}. Coba geser titiknya.",
 
     # ── Map matching ──
     "match_title": "Map Matching",
@@ -403,6 +471,11 @@ EN = {
         "for example 10 × 10."
     ),
     "hint_match_nusaroad": "On NusaRoad, map matching is only in the Custom API plan.",
+    "demo_fleet": (
+        "Fleet routes need an API key. A Free account costs nothing, and is enough for "
+        "20 locations and 5 vehicles."
+    ),
+    "hint_fleet_nusaroad": "Free plan limits: 20 different locations and 5 vehicles.",
 
     # ── Vehicle ──
     "vehicle_label": "Vehicle",
@@ -484,6 +557,35 @@ EN = {
     "time_now": "Now",
     "time_depart": "Depart at",
     "time_arrive": "Arrive by",
+    "plate_label": "Last digit of the plate",
+    "plate_off": "Ignore",
+    "plate_odd": "Odd",
+    "plate_even": "Even",
+    "plate_hint": (
+        "For the odd-even rule in Jakarta, on the date and time of departure. "
+        "The full plate number is not necessary."
+    ),
+    "rules_on": "The result does not use the odd-even roads that are closed to your plate.",
+    "rules_left": (
+        "The odd-even rule applies to your plate. {distance} of this route is still on those "
+        "roads, because there is no other way."
+    ),
+    "rules_off": "The odd-even rule does not apply to your plate at this departure time.",
+    "tolls_label": "Toll prices",
+    "tolls_add": "Add toll prices",
+    "tolls_hint": "The total is in the directions panel, with the price of each section.",
+    "toll_class_label": "Truck toll class",
+    "toll_class_auto": "Automatic",
+    "toll_class_hint": "Automatic uses the weight of the truck. Without your own size, this is class V.",
+    "toll_title": "Toll price",
+    "toll_class": "Class {name}",
+    "toll_none": "No toll roads",
+    "toll_unknown": "Price not known",
+    "toll_at_least": "At least {total}",
+    "toll_partial": "The total is not complete. NusaRoad has no price yet for: {names}.",
+    "toll_press": (
+        "Some prices come from news about price increases, not yet from the official BPJT table."
+    ),
     "outside_title": "Points outside Indonesia",
     "outside_body": (
         "NusaRoad covers Indonesia only. These points are outside:\n\n{points}\n\n"
@@ -555,6 +657,11 @@ EN = {
     "error_quota": "The quota of your API key is used up for this period.",
     "error_unavailable": "The server is not available now. Try again in a few minutes.",
     "error_unsupported": "This route source does not have that feature.",
+    "error_needs_key": "Fleet routes need a NusaRoad API key. A Free account costs nothing.",
+    "error_fleet_too_large": (
+        "Too many locations or vehicles for your plan. The Free plan permits 20 different "
+        "locations, with the depot, and 5 vehicles."
+    ),
 
     # ── Isochrones ──
     "iso_title": "Isochrones",
@@ -585,6 +692,33 @@ EN = {
     "matrix_done": "{n} pairs computed. The table is in the Layers panel.",
     "matrix_no_sources": "Add at least one origin.",
     "matrix_no_targets": "Add at least one destination.",
+
+    # ── Fleet ──
+    "fleet_title": "Fleet Routes",
+    "fleet_depot": "Depot",
+    "fleet_return": "Return to the depot",
+    "fleet_stops": "Stops",
+    "fleet_vehicles": "Vehicles",
+    "fleet_vehicles_hint": (
+        "The plate is for the odd-even rule in Jakarta, for cars, vans and trucks only."
+    ),
+    "fleet_add_vehicle": "Add vehicle",
+    "fleet_capacity_prefix": "Max. stops: ",
+    "fleet_plate": "Plate: {plate}",
+    "fleet_service": "Time at each stop",
+    "fleet_compute": "Divide the stops",
+    "fleet_loading": "Dividing the stops over the vehicles…",
+    "fleet_no_stops": "Add at least one stop.",
+    "fleet_done": (
+        "Stops: {stops}. Vehicles: {vehicles}. Total: {distance}, {duration} on the road. "
+        "The order and arrival times are in the Fleet stops layer."
+    ),
+    "fleet_tolls": "Toll price: {total}.",
+    "fleet_idle": "Not needed: vehicle {numbers}.",
+    "fleet_left": (
+        "Stops without a vehicle: {n}. Add a vehicle, or let each vehicle take more stops."
+    ),
+    "fleet_unreachable": "No road goes to the stops in row {rows}. Try to move the points.",
 
     # ── Map matching ──
     "match_title": "Map Matching",

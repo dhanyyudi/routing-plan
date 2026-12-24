@@ -78,6 +78,7 @@ FEATURE_ENGINES: dict[str, tuple[str, ...]] = {
     "route": ("nusaroad", "valhalla", "osrm"),
     "isochrone": ("nusaroad", "valhalla"),
     "matrix": ("nusaroad", "valhalla", "osrm"),
+    "fleet": ("nusaroad",),
     "match": ("nusaroad", "valhalla", "osrm"),
     "locate": ("valhalla", "osrm"),
     "elevation": ("valhalla",),

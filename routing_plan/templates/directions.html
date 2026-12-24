@@ -16,6 +16,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .header h1 { font-size: 18px; color: #202124; }
 .header .summary { font-size: 24px; font-weight: 700; color: #1a73e8; margin: 4px 0; }
 .header .detail { font-size: 13px; color: #5f6368; }
+.costs { padding: 12px 16px; border-bottom: 1px solid #e8eaed; font-size: 13px; color: #202124; }
+.costs p { margin-bottom: 6px; }
+.costs td { padding: 4px 0; vertical-align: top; }
 .maneuver-list { padding: 0; }
 .maneuver-item { display: flex; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid #f1f3f4; gap: 12px; }
 .maneuver-item:hover { background: #f8f9fa; cursor: pointer; }
@@ -35,6 +38,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <div class="summary">$distance &middot; $duration</div>
       <div class="detail">$length_km km &middot; $time_min menit</div>
     </div>
+    $costs
     <div class="maneuver-list">
       $maneuver_rows
     </div>

@@ -8,9 +8,10 @@ about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     https://route.dhanypedia.com),
     Valhalla and OSRM (whole world, public servers or your own). Also
     isochrones, OD matrix, map matching, elevation profiles and snap to
-    road. Road data: OpenStreetMap contributors.
+    road. For Indonesia also fleet routes, toll prices and the odd-even
+    rule of Jakarta. Road data: OpenStreetMap contributors.
     The coordinates of your points go to the route source that you choose.
-version=1.0.0
+version=1.1.0
 author=Dhany Yudi Prasetyo
 email=dhanyyudi.prasetyo@gmail.com
 tracker=https://github.com/dhanyyudi/routing-plan/issues
@@ -20,7 +21,7 @@ category=Plugins
 icon=icons/icon.png
 experimental=False
 deprecated=False
-tags=routing,navigation,valhalla,osrm,nusaroad,indonesia,isochrone,directions,osm
+tags=routing,navigation,valhalla,osrm,nusaroad,indonesia,isochrone,directions,osm,fleet,vrp,toll
 hasProcessingProvider=no
 server=False
 
@@ -28,7 +29,24 @@ server=False
 qgisMaximumVersion=4.99
 
 # Keep the changelog in [general]. plugins.qgis.org reads no other section.
-changelog=1.0.0
+changelog=1.1.0
+    - Add odd-even plates for Jakarta (NusaRoad). Choose the last digit of
+      the plate for a car, van or truck in Route, Isochrones and OD Matrix.
+      The result tells if the route still uses roads that are closed to
+      your plate.
+    - Add toll prices to routes (NusaRoad). The directions panel shows the
+      total and the price of each section. It tells when a section has no
+      price yet. HTML, GeoJSON, KML and GeoPackage exports have the prices
+      too.
+    - Add the Fleet Routes window (NusaRoad with an API key, the Free plan
+      is enough). It divides stops over several vehicles and gives the
+      order and the arrival times.
+    - Isochrones and OD Matrix can now use a departure time (NusaRoad).
+    - Directions now use the language of the plugin windows, until you
+      choose a different language in Settings.
+    - The plugin is now in English when QGIS is not in Indonesian or
+      English. Before, it was in Indonesian.
+  1.0.0
     - First stable version. The plugin is no longer experimental.
     - New logo in the toolbar and on plugins.qgis.org.
     - No functional changes since 0.3.1.

@@ -9,11 +9,16 @@ client only changes what differs:
   demo server with small limits, which adds a key of its own. The plugin
   itself has no key, because everybody can read its code;
 - vehicles are profiles sent in ``vmm.profile`` instead of ``costing``;
-- only the paths in ``SUPPORTED_PATHS`` exist.
+- ``vmm`` can also have the plate and toll price choices of
+  ``core/road_costs.py``;
+- only the paths in ``SUPPORTED_PATHS`` exist, plus ``/fleet``, which
+  Valhalla does not have.
 """
 
 from .engine import NUSAROAD_PROFILE_COSTING
-from .valhalla_client import VALID_COSTING_MODES, ValhallaClient, ValhallaError
+from .valhalla_client import (
+    VALID_COSTING_MODES, ValhallaClient, ValhallaError, header_text,
+)
 
 NUSAROAD_ENDPOINT = "https://routing-api.dhanypedia.com/v1"
 NUSAROAD_DEMO_ENDPOINT = "https://route.dhanypedia.com/api/plugin"
@@ -33,21 +38,41 @@ COSTING_PROFILE = {"auto": "car", "motor_scooter": "motor-scooter"}
 class NusaRoadClient(ValhallaClient):
     costing_modes = VALID_COSTING_MODES | frozenset(NUSAROAD_PROFILE_COSTING)
 
-    def __init__(self, endpoint=NUSAROAD_ENDPOINT, timeout=60, authcfg=""):
+    def __init__(self, endpoint=NUSAROAD_ENDPOINT, timeout=60, authcfg="", vmm=None):
+        """``vmm`` has the choices ``plate``, ``tolls`` and ``toll_class``.
+        They go with every request of this client."""
         super().__init__(
             endpoint=endpoint if authcfg else NUSAROAD_DEMO_ENDPOINT, timeout=timeout,
         )
         self.authcfg = authcfg
+        self.vmm = dict(vmm or {})
+
+    def fleet(self, body):
+        """Call ``/fleet`` with a body from ``core/fleet.py``."""
+        if not self.authcfg:
+            raise ValhallaError("needs_key", "/fleet", "the demo has no fleet planning")
+        return super()._do_request("/fleet", body)
 
     def _do_request(self, path, payload):
         if path not in SUPPORTED_PATHS:
             raise ValhallaError("unsupported", path, f"NusaRoad has no {path} endpoint")
         return super()._do_request(path, self._to_nusaroad(payload))
 
-    @staticmethod
-    def _to_nusaroad(payload):
+    def _read_headers(self, data, reply):
+        """Add ``road_rules``: what the server did with the plate."""
+        rules = header_text(reply, b"X-VMM-Road-Rules")
+        if "plate" in self.vmm and rules:
+            metres = header_text(reply, b"X-VMM-Road-Rules-Metres")
+            data["road_rules"] = {
+                "active": "odd-even" in rules,
+                "metres": int(metres) if metres.isdigit() else 0,
+            }
+        return data
+
+    def _to_nusaroad(self, payload):
         """Translate a Valhalla payload into a NusaRoad one."""
         body = dict(payload)
+        vmm = dict(self.vmm)
 
         mode = COSTING_PROFILE.get(body["costing"], body["costing"])
         base = NUSAROAD_PROFILE_COSTING[mode]
@@ -57,7 +82,9 @@ class NusaRoadClient(ValhallaClient):
             body["costing"] = base
         else:
             del body["costing"]
-            body["vmm"] = {"profile": mode}
+            vmm["profile"] = mode
+        if vmm:
+            body["vmm"] = vmm
 
         if "directions_options" in body:
             options = body["directions_options"]

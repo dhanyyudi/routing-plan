@@ -2,7 +2,7 @@ import json
 
 from .settings import DEFAULT_ENDPOINT_VALHALLA
 
-USER_AGENT = b"RoutingPlanQGIS/1.0.0"
+USER_AGENT = b"RoutingPlanQGIS/1.1.0"
 # The public Valhalla server asks published apps to send this header.
 CLIENT_ID = b"routing-plan-qgis"
 
@@ -95,6 +95,9 @@ NUSAROAD_ERROR_KINDS = {
     "isochrone_too_large": "too_large",
     "too_many_locations": "too_large",
     "body_too_large": "too_large",
+    "fleet_too_large": "fleet_too_large",
+    "solver_error": "unavailable",
+    "fleet_unavailable": "unavailable",
     "rate_limited": "rate_limited",
     "quota_exceeded": "quota",
     "upstream_unavailable": "unavailable",
@@ -400,12 +403,22 @@ class ValhallaClient:
 
         raw_body = bytes(reply.content()).decode("utf-8", errors="replace")
         if 200 <= status < 300:
-            return json.loads(raw_body)
+            return self._read_headers(json.loads(raw_body), reply)
 
-        retry_after = bytes(reply.rawHeader(b"Retry-After")).decode("ascii", errors="ignore")
+        retry_after = header_text(reply, b"Retry-After")
         raise _classify_error(
             status, raw_body, int(retry_after) if retry_after.isdigit() else None,
         )
+
+    def _read_headers(self, data, _reply):
+        """Return ``data`` with what a server tells in response headers.
+        Valhalla itself tells nothing there."""
+        return data
+
+
+def header_text(reply, name):
+    """A response header as text, or an empty string when it is absent."""
+    return bytes(reply.rawHeader(name)).decode("ascii", errors="ignore")
 
 
 def http_status(reply):

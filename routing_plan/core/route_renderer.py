@@ -76,7 +76,7 @@ def build_route_layer(response, crs="EPSG:4326"):
 
     layer.updateExtents()
     _apply_route_style(layer)
-    _add_to_group(layer)
+    add_to_group(layer)
     return layer
 
 
@@ -145,7 +145,7 @@ def build_maneuvers_layer(response, crs="EPSG:4326"):
 
     layer.updateExtents()
     _apply_maneuver_style(layer)
-    _add_to_group(layer)
+    add_to_group(layer)
     return layer
 
 
@@ -257,7 +257,7 @@ def build_stops_layer(response, crs="EPSG:4326"):
         pr.addFeature(feat)
     layer.updateExtents()
     _apply_stops_style(layer)
-    _add_to_group(layer, position=0)
+    add_to_group(layer, position=0)
     return layer
 
 
@@ -317,7 +317,31 @@ def _apply_stops_style(layer):
     layer.triggerRepaint()
 
 
-def _add_to_group(layer, position=None):
+def remove_layers(*names):
+    """Remove the layers with these names from the "Routing Plan" group."""
+    from qgis.core import QgsProject
+
+    project = QgsProject.instance()
+    group = project.layerTreeRoot().findGroup(LAYER_GROUP_NAME)
+    if group:
+        project.removeMapLayers([
+            node.layer().id() for node in group.findLayers()
+            if node.layer() and node.layer().name() in names
+        ])
+
+
+def zoom_to_result(canvas, lines, points=None):
+    """Show the lines and the points: a road can go around the points."""
+    extent = lines.extent()
+    if points:
+        extent.combineExtentWith(points.extent())
+    extent = canvas.mapSettings().layerExtentToOutputExtent(lines, extent)
+    extent.scale(1.1)
+    canvas.setExtent(extent)
+    canvas.refresh()
+
+
+def add_to_group(layer, position=None):
     from qgis.core import QgsProject
 
     root = QgsProject.instance().layerTreeRoot()

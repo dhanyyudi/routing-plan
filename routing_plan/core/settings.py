@@ -1,3 +1,5 @@
+from ..i18n import language
+
 PREFIX = "routing_plan/"
 DEFAULT_ENDPOINT_NUSAROAD = "https://routing-api.dhanypedia.com/v1"
 # Public servers for light use. The Valhalla server is run by FOSSGIS:
@@ -11,7 +13,6 @@ DEFAULT_ENDPOINTS = {
 }
 DEFAULT_ENGINE = "nusaroad"
 DEFAULT_COSTING = "auto"
-DEFAULT_LANGUAGE = "en"
 DEFAULT_UNITS = "kilometers"
 TIMEOUT_SECONDS = 60
 
@@ -103,7 +104,8 @@ class PluginSettings:
 
     @staticmethod
     def get_language():
-        return _settings().value(_s("language"), DEFAULT_LANGUAGE)
+        """Language of the directions. The default is the interface language."""
+        return _settings().value(_s("language"), "") or language()
 
     @staticmethod
     def set_language(lang):
