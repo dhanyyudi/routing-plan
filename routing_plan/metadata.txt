@@ -44,6 +44,8 @@ changelog=1.1.0
     - Isochrones and OD Matrix can now use a departure time (NusaRoad).
     - Directions now use the language of the plugin windows, until you
       choose a different language in Settings.
+    - The plugin is now in English when QGIS is not in Indonesian or
+      English. Before, it was in Indonesian.
   1.0.0
     - First stable version. The plugin is no longer experimental.
     - New logo in the toolbar and on plugins.qgis.org.

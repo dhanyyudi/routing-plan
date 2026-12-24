@@ -2,16 +2,16 @@ class Translator:
     def __init__(self, locale=None):
         if locale is None:
             from qgis.core import QgsSettings
-            locale = QgsSettings().value("locale/userLocale", "id_ID")
-        lang = locale[:2] if locale else "id"
-        self._lang = lang if lang in ("en", "id") else "id"
+            locale = QgsSettings().value("locale/userLocale", "")
+        # Valhalla and OSRM work in the whole world, so all other languages get English.
+        self._lang = "id" if (locale or "")[:2] == "id" else "en"
         self._load_strings()
 
     def _load_strings(self):
-        if self._lang == "en":
-            from .strings import EN as _strings
-        else:
+        if self._lang == "id":
             from .strings import ID as _strings
+        else:
+            from .strings import EN as _strings
         self._strings = _strings
 
     def _(self, key, **kwargs):
