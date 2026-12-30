@@ -98,6 +98,7 @@ NUSAROAD_ERROR_KINDS = {
     "fleet_too_large": "fleet_too_large",
     "solver_error": "unavailable",
     "fleet_unavailable": "unavailable",
+    "geocoder_unavailable": "unavailable",
     "rate_limited": "rate_limited",
     "quota_exceeded": "quota",
     "upstream_unavailable": "unavailable",

@@ -311,12 +311,14 @@ class RoutingDialog(QDialog):
 
     feature = "route"
     title_key = ""
+    engine_key = "engine_label"
 
     def __init__(self, iface, core):
         super().__init__(iface.mainWindow())
         self.iface = iface
         self.core = core
         self._map_tool = None
+        self._queue = None
         self.setWindowTitle(tr(self.title_key))
         apply_theme(self)
 
@@ -329,7 +331,7 @@ class RoutingDialog(QDialog):
         self.engine_group.set_value(default_engine(self.feature))
         self.engine_note = Note()
         self.engine_note.linkActivated.connect(self._on_link)
-        layout.addLayout(section(tr("engine_label"), self.engine_group, self.engine_note))
+        layout.addLayout(section(tr(self.engine_key), self.engine_group, self.engine_note))
 
         self.mode_group = PillGroup()
         layout.addWidget(self.build_body(), 1)
@@ -390,13 +392,17 @@ class RoutingDialog(QDialog):
         engine = self.engine()
         if engine == "nusaroad" and not auth.has_api_key():
             text = tr(f"demo_{self.feature}") + " " + link("settings", tr("enter_key"))
-            # The demo has no map matching and no fleet planning.
-            missing = self.feature in ("match", "fleet")
+            # The demo has none of these.
+            missing = self.feature in ("match", "fleet", "geocode_table")
             self.engine_note.show_message(text, "warning" if missing else "info")
         else:
             self.engine_note.show_message(self.engine_hint(engine), "info")
 
-    def _on_link(self, _href):
+    def _on_link(self, href):
+        if href == "stop":
+            if self._queue is not None:
+                self._queue.stop()
+            return
         self.core.show_settings_dialog(self)
         self._update_engine_note()
         self.status.show_message("")
@@ -420,19 +426,16 @@ class RoutingDialog(QDialog):
     def pick_on_map(self, on_picked):
         """Hide the window, let the user click the map, then call
         ``on_picked(lat, lon)`` in WGS 84."""
-        from qgis.core import (
-            QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject,
-        )
         from qgis.gui import QgsMapToolEmitPoint
+
+        from .map_marker import wgs84_transform
 
         canvas = self.iface.mapCanvas()
         previous = canvas.mapTool()
         self._map_tool = QgsMapToolEmitPoint(canvas)
 
         def clicked(point, _button):
-            crs = canvas.mapSettings().destinationCrs()
-            wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
-            point = QgsCoordinateTransform(crs, wgs84, QgsProject.instance()).transform(point)
+            point = wgs84_transform(canvas).transform(point)
             on_picked(point.y(), point.x())
             canvas.setMapTool(previous) if previous else canvas.unsetMapTool(self._map_tool)
 
@@ -448,6 +451,15 @@ class RoutingDialog(QDialog):
         self.hide()
         self.iface.messageBar().pushInfo("Routing Plan", tr("pick_hint"))
 
+    def search_address(self, on_picked, many=False):
+        """Hide the window and let the user find an address. Calls
+        ``on_picked(Waypoint)`` for each point; with ``many`` the search stays
+        open for the next one."""
+        from .address_dialog import AddressDialog
+
+        self.core.show_dialog(AddressDialog).search_for(self, on_picked, many)
+        self.hide()
+
     # ── background work ─────────────────────────────────────────
 
     def run_task(self, description, work, on_done):
@@ -455,23 +467,51 @@ class RoutingDialog(QDialog):
 
         ``work`` must not touch widgets. Failures show in the window.
         """
-        from qgis.core import QgsApplication
-
         from .tasks import FunctionTask
 
         self.status.show_message(description, "info")
-        self.compute_btn.setEnabled(False)
-        task = FunctionTask(description, work)
+        self._start(FunctionTask(description, work), on_done)
+
+    def run_queue(self, total, work, on_done):
+        """Like ``run_task()`` for many requests: the window shows how far the
+        work is, with a link to stop it. ``on_done`` gets the answers so far.
+
+        ``work(wait, on_progress)`` is a call of ``core/geocoding.py``.
+        """
+        from .tasks import QueueTask
+
+        if self._queue is not None:
+            return
+
+        def show_progress(done, seconds):
+            key = "queue_waiting" if seconds else "queue_progress"
+            text = tr(key, done=done, total=total, seconds=seconds)
+            self.status.show_message(text + " " + link("stop", tr("queue_stop")), "info")
+
+        task = self._queue = QueueTask(tr("queue_progress", done=0, total=total), work)
+        task.advanced.connect(show_progress)
+        show_progress(0, 0)
+        self._start(task, on_done)
+
+    def set_busy(self, busy):
+        self.compute_btn.setEnabled(not busy)
+
+    def _start(self, task, on_done):
+        from qgis.core import QgsApplication
+
+        self.set_busy(True)
 
         def completed():
-            self.compute_btn.setEnabled(True)
+            self._queue = None
+            self.set_busy(False)
             try:
                 on_done(task.result)
             except Exception as e:
                 self.show_error(e)
 
         def terminated():
-            self.compute_btn.setEnabled(True)
+            self._queue = None
+            self.set_busy(False)
             if task.isCanceled():
                 self.status.show_message("")
             else:

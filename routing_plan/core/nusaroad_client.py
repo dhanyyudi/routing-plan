@@ -11,8 +11,8 @@ client only changes what differs:
 - vehicles are profiles sent in ``vmm.profile`` instead of ``costing``;
 - ``vmm`` can also have the plate and toll price choices of
   ``core/road_costs.py``;
-- only the paths in ``SUPPORTED_PATHS`` exist, plus ``/fleet``, which
-  Valhalla does not have.
+- only the paths in ``SUPPORTED_PATHS`` exist, plus ``/fleet`` and the
+  address and place search, which Valhalla does not have.
 """
 
 from .engine import NUSAROAD_PROFILE_COSTING
@@ -52,6 +52,33 @@ class NusaRoadClient(ValhallaClient):
         if not self.authcfg:
             raise ValhallaError("needs_key", "/fleet", "the demo has no fleet planning")
         return super()._do_request("/fleet", body)
+
+    # ── addresses and places ────────────────────────────────────
+    # The API refuses unknown fields here, so these requests have no vehicle.
+
+    def geocode(self, text, near=None, limit=5):
+        """Find ``text``. Results close to ``near``, a (lat, lon) pair, come first."""
+        body = {"text": text, "limit": limit}
+        if near:
+            body["near"] = {"lat": near[0], "lon": near[1]}
+        return super()._do_request("/geocode", body)
+
+    def geocode_batch(self, texts):
+        """Find at most 100 addresses. Returns one row for each, in the same order."""
+        if not self.authcfg:
+            raise ValhallaError("needs_key", "/geocode_batch", "the demo has no address tables")
+        rows = [{"id": number, "text": text} for number, text in enumerate(texts)]
+        return super()._do_request("/geocode_batch", {"rows": rows, "limit": 1})["rows"]
+
+    def reverse_geocode(self, lat, lon):
+        return super()._do_request("/reverse_geocode", {"lat": lat, "lon": lon, "limit": 1})
+
+    def nearby(self, lat, lon, category=None, text=None, radius_m=1000, limit=20):
+        """Find places around a point, by ``category`` or by ``text``."""
+        what = {"category": category} if category else {"text": text}
+        return super()._do_request(
+            "/nearby", {"lat": lat, "lon": lon, **what, "radius_m": radius_m, "limit": limit},
+        )
 
     def _do_request(self, path, payload):
         if path not in SUPPORTED_PATHS:

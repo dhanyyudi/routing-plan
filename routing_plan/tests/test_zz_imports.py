@@ -144,5 +144,13 @@ def test_import_shared_ui():
     import routing_plan.ui.widgets  # noqa: F401
 
 
+def test_import_address_ui():
+    import routing_plan.core.place_renderer  # noqa: F401
+    import routing_plan.ui.address_dialog  # noqa: F401
+    import routing_plan.ui.geocode_dialog  # noqa: F401
+    import routing_plan.ui.map_marker  # noqa: F401
+    import routing_plan.ui.nearby_dialog  # noqa: F401
+
+
 def test_import_i18n():
     import routing_plan.i18n  # noqa: F401

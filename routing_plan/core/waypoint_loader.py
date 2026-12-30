@@ -252,7 +252,8 @@ def _extract_from_layer(layer, name_field=None):
     xform = _wgs84_transform(layer)
     for feature in layer.getFeatures():
         geom = feature.geometry()
-        if geom is None:
+        # A table of addresses has rows without a point.
+        if geom is None or geom.isNull():
             continue
         if geom.type() != 0:
             centroid = geom.centroid()

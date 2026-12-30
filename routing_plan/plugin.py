@@ -56,6 +56,18 @@ class ValhallaNavigatorPlugin:
 
         self._add_separator()
 
+        self.address_action = self._make_action(
+            tr("address_title") + "…", self.open_address,
+        )
+        self.nearby_action = self._make_action(
+            tr("nearby_title") + "…", self.open_nearby,
+        )
+        self.geocode_action = self._make_action(
+            tr("table_title") + "…", self.open_geocode,
+        )
+
+        self._add_separator()
+
         self.isochrone_action = self._make_action(
             tr("iso_title") + "…", self.open_isochrone,
         )
@@ -119,6 +131,17 @@ class ValhallaNavigatorPlugin:
 
     def open_settings(self):
         self.core.show_settings_dialog()
+
+    def open_address(self):
+        self.core.search_address()
+
+    def open_nearby(self):
+        from .ui.nearby_dialog import NearbyDialog
+        self.core.show_dialog(NearbyDialog)
+
+    def open_geocode(self):
+        from .ui.geocode_dialog import GeocodeDialog
+        self.core.show_dialog(GeocodeDialog)
 
     def open_isochrone(self):
         from .ui.isochrone_dialog import IsochroneDialog

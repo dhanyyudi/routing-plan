@@ -204,7 +204,10 @@ class TestErrors:
 class TestEngines:
     def test_nusaroad_only_offers_what_the_api_has(self):
         offered = {f for f, engines in FEATURE_ENGINES.items() if "nusaroad" in engines}
-        assert offered == {"route", "isochrone", "matrix", "fleet", "match"}
+        assert offered == {
+            "route", "isochrone", "matrix", "fleet", "match",
+            "geocode", "geocode_table", "nearby",
+        }
 
     def test_costing_behind_each_mode(self):
         assert base_costing("nusaroad", "light-truck-4t") == "truck"

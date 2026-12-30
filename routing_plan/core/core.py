@@ -58,10 +58,17 @@ class ValhallaNavigatorCore:
         dialog.show()
         dialog.raise_()
         dialog.activateWindow()
+        return dialog
 
     def show_main_dialog(self):
         from ..ui.main_dialog import MainDialog
-        self.show_dialog(MainDialog)
+        return self.show_dialog(MainDialog)
+
+    def search_address(self):
+        """Find addresses and add them to the points of the route window."""
+        from ..ui.points import add_addresses
+        dialog = self.show_main_dialog()
+        add_addresses(dialog, dialog.table)
 
     def show_settings_dialog(self, parent=None):
         from ..i18n import tr

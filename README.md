@@ -20,6 +20,9 @@ Each source has different features:
 | Odd-even plates (Jakarta) | Yes | No | No |
 | Toll prices | Yes | No | No |
 | Fleet Routes | With an API key | No | No |
+| Find Address, addresses of points | Yes | No | No |
+| Nearby Places | Yes | No | No |
+| Geocode Table | With an API key | No | No |
 | Fastest order of stops | Custom API plan | Yes | Yes |
 | Isochrones | Yes | Yes | No |
 | OD Matrix | Yes | Yes | Yes |
@@ -28,13 +31,15 @@ Each source has different features:
 | Elevation Profile | No | Yes | No |
 | Expansion (debug) | No | Yes | No |
 
-Without an API key, NusaRoad runs in demo mode. It permits routes with 10 points, a matrix of 5 × 5, and isochrones of 30 minutes or 15 km. Each network can send 6 requests per minute and 20 per hour. All users together also have a daily limit. The demo mode has no fleet routes.
+Without an API key, NusaRoad runs in demo mode. It permits routes with 10 points, a matrix of 5 × 5, and isochrones of 30 minutes or 15 km. Each network can send 6 requests per minute and 20 per hour. All users together also have a daily limit. Nearby Places gives 20 places at most. The demo mode has no fleet routes and no tables of addresses.
 
 The NusaRoad Free plan permits 100 origin and destination pairs in one matrix. It permits isochrones of 30 minutes or 15 km, with 2 contours. It permits fleet routes with 20 different locations and 5 vehicles.
 
 ## Features
 
 - Load points from CSV, Excel (XLSX), GeoJSON, KML or a QGIS layer, or click them on the map
+- Find addresses and places in Indonesia, and drag a point on the map to correct it
+- Find the addresses in a table, and places near a point
 - Vehicles: car, motorcycle, scooter, taxi, van, light truck 4 t, truck, bus, bicycle and walking (the list depends on the route source)
 - Avoid motorways, toll roads, ferries, tracks or living streets
 - Leave now, depart at a time, or arrive by a time
@@ -98,6 +103,53 @@ These options are for NusaRoad only.
 - Toll prices apply to cars, taxis, vans, trucks and buses. If the server has no price for a section, the panel gives the name of that section and shows the total as a minimum.
 - For the **Truck** vehicle, you can choose the toll class. **Automatic** uses the weight of the truck.
 
+## Find addresses and places
+
+These tools are for Indonesia only and use NusaRoad, for each route source that you choose. In a [test with 148 school addresses](https://route.dhanypedia.com/docs/geocode), the first result was at most 500 m from the real location for 57% of the addresses. Always check the points.
+
+### Find an address
+
+1. In a window with points, click **Find address**.
+2. Type an address or the name of a place. Include the city. Press Enter.
+3. Select a result. Each result shows a confidence: high, medium or low.
+4. If the red circle on the map is not at the correct place, drag it.
+5. Click **Add point** or **Use this point**.
+
+To get the address of points that you clicked on the map, click **Fill in addresses**. Each point uses one request.
+
+### Find places near a point
+
+1. Open **Routing Plan → Nearby Places**.
+2. Set the centre, the type or the name of the place, and the radius.
+3. Click **Find places**.
+
+The result is the layer **Nearby places**. The distance in this layer is a straight line, not the distance along the road.
+
+### Find the addresses in a table
+
+This tool needs a NusaRoad API key.
+
+1. Open **Routing Plan → Geocode Table**.
+2. Choose a layer or a table of the project, or a CSV or XLSX file.
+3. Turn on the columns that make the address. If the table has no city, write it in **Add to the end**.
+4. Set the first row and the number of rows.
+5. Click **Find addresses**.
+
+Each different address uses 1 unit of quota. The Free plan has 100 units per day and 10 requests per minute. The plugin waits when it reaches the limit per minute. If the quota is empty, or if you click **Stop**, you keep the rows that are ready. The window then shows the row to continue from.
+
+The new layer has the columns of the table and these columns:
+
+| Column | Content |
+|---|---|
+| `geo_address` | The text that the plugin sent |
+| `geo_label` | The address that the server found |
+| `geo_match` | `address`, `street`, `place` or `area` |
+| `geo_confidence` | `high`, `medium` or `low`. The color of the point shows it too. |
+| `geo_source` | `osm` or `overture` |
+| `geo_status` | `found`, `not_found`, `no_address` or an error |
+
+Rows without a result stay in the table, but have no point. To move a point, use the Vertex Tool of QGIS. The layer is temporary: save it to a file to keep it.
+
 ## Plan fleet routes
 
 Fleet routes need a NusaRoad API key. The Free plan is enough.
@@ -113,11 +165,13 @@ The result has two layers. **Fleet routes** has one line for each vehicle, with 
 
 ## Privacy
 
-The plugin sends the coordinates of your points to the route source that you choose. A route that you export to HTML loads its map from OpenStreetMap when you open the file.
+The plugin sends the coordinates of your points to the route source that you choose. The address tools send the text that you search for, or the coordinates of the point, to NusaRoad. Geocode Table sends only the address columns that you select. A route that you export to HTML loads its map from OpenStreetMap when you open the file.
 
 ## Map data
 
 Road data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). You can [report a map error](https://www.openstreetmap.org/fixthemap).
+
+Address data © OpenStreetMap contributors and [Overture Maps Foundation](https://docs.overturemaps.org/attribution/). Keep these credits when you publish a layer with addresses.
 
 The public servers have usage rules, for example a maximum of 1 request each second. Read the [terms of FOSSGIS](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/). For heavy use, run your own server or use NusaRoad.
 

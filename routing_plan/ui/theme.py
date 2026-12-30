@@ -166,9 +166,13 @@ QDateTimeEdit::drop-down {
 QCheckBox { background: transparent; color: $text; font-size: 13px; spacing: 10px; padding: 2px 0; }
 QCheckBox:disabled { color: $text_muted; }
 QCheckBox:focus { color: $focus; }
-QCheckBox::indicator { width: 36px; height: 22px; }
-QCheckBox::indicator:unchecked { image: url("$icons/toggle-off-$name.svg"); }
-QCheckBox::indicator:checked { image: url("$icons/toggle-on-$name.svg"); }
+QCheckBox::indicator, QListWidget::indicator { width: 36px; height: 22px; }
+QCheckBox::indicator:unchecked, QListWidget::indicator:unchecked {
+    image: url("$icons/toggle-off-$name.svg");
+}
+QCheckBox::indicator:checked, QListWidget::indicator:checked {
+    image: url("$icons/toggle-on-$name.svg");
+}
 
 QTableWidget, QListWidget {
     background: $surface; alternate-background-color: $surface; color: $text;
@@ -178,6 +182,8 @@ QTableWidget, QListWidget {
 }
 QTableWidget:focus, QListWidget:focus { border-color: $focus; }
 QTableWidget::item { padding: 4px 6px; }
+QListWidget::item { padding: 6px 8px; border-bottom: 1px solid $border_soft; }
+QListWidget::item:selected { background: $primary; color: $on_primary; }
 QTableWidget QLineEdit { border: none; border-radius: 0; padding: 0 4px; min-height: 0; }
 QHeaderView { background: transparent; border: none; }
 QHeaderView::section {

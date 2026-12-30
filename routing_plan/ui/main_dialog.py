@@ -12,7 +12,9 @@ from ..core.engine import base_costing
 from ..core.settings import PluginSettings
 from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
-from .points import PointTable, points_from_file, points_from_layer
+from .points import (
+    PointTable, add_addresses, fill_names, points_from_file, points_from_layer,
+)
 from .road_rules import RouteCosts, TimeField
 from .widgets import (
     FlowLayout, PillGroup, RoutingDialog, SegmentedTabs, button, form_rows,
@@ -118,6 +120,7 @@ class MainDialog(RoutingDialog):
         add_row = FlowLayout()
         for text, callback in (
             (tr("add_from_map"), lambda: self.pick_on_map(self._add_point)),
+            (tr("add_from_address"), lambda: add_addresses(self, self.table)),
             (tr("add_from_file"), lambda: self._load(points_from_file)),
             (tr("add_from_layer"), lambda: self._load(points_from_layer)),
         ):
@@ -135,6 +138,9 @@ class MainDialog(RoutingDialog):
         self.count_label = label("", "hint", wrap=False)
         row.addWidget(self.count_label)
         row.addStretch()
+        names_btn = button(tr("fill_names"), "quiet", tr("fill_names_tip"))
+        names_btn.clicked.connect(lambda: fill_names(self, self.table))
+        row.addWidget(names_btn)
         self.up_btn = button("↑", "quiet", tr("move_up"))
         self.up_btn.clicked.connect(lambda: self.table.move_selected(-1))
         self.down_btn = button("↓", "quiet", tr("move_down"))
@@ -253,6 +259,12 @@ class MainDialog(RoutingDialog):
         self._mode_hint.setText(tr(f"size_{mode}") if fixed_size else "")
         self._mode_hint.setVisible(fixed_size)
         self.costs.set_vehicle(engine, mode)
+
+    def set_busy(self, busy):
+        super().set_busy(busy)
+        if not busy:
+            # The button also depends on the points.
+            self._on_points_changed()
 
     def _on_points_changed(self):
         points = self.table.points

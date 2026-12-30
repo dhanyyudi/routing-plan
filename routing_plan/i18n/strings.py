@@ -51,6 +51,133 @@ ID = {
         "20 lokasi dan 5 kendaraan."
     ),
     "hint_fleet_nusaroad": "Batas paket Free: 20 lokasi berbeda dan 5 kendaraan.",
+    "data_source_label": "Sumber data",
+    "demo_geocode": "Mode demo tanpa API key: 20 permintaan per jam. Hanya alamat di Indonesia.",
+    "hint_geocode_nusaroad": (
+        "Hanya alamat di Indonesia. Tiap pencarian memakai 1 unit kuota API key Anda."
+    ),
+    "demo_nearby": "Mode demo tanpa API key: sampai 20 tempat dan 20 permintaan per jam.",
+    "hint_nearby_nusaroad": (
+        "Hanya tempat di Indonesia. Tiap pencarian memakai 1 unit kuota API key Anda."
+    ),
+    "demo_geocode_table": (
+        "Geocode tabel memerlukan API key. Akun Free tidak berbayar, dan cukup untuk "
+        "100 alamat per hari."
+    ),
+    "hint_geocode_table_nusaroad": "Hanya alamat di Indonesia.",
+
+    # ── Mencari alamat ──
+    "address_title": "Cari Alamat",
+    "address_text": "Alamat atau tempat",
+    "address_placeholder": "Jl. Asia Afrika 65, Bandung",
+    "address_search": "Cari",
+    "address_hint": "Tekan Enter untuk mencari. Tulis juga nama kotanya.",
+    "address_drag": (
+        "Hasil bisa meleset dari lokasi sebenarnya. Kalau perlu, geser lingkaran merah di "
+        "peta ke tempat yang benar."
+    ),
+    "address_use": "Pakai titik ini",
+    "address_add": "Tambah titik",
+    "address_credit": "Data alamat © kontributor {osm} dan {overture}.",
+    "address_too_short": "Tulis minimal 3 huruf.",
+    "address_loading": "Mencari alamat…",
+    "address_none": "Alamat tidak ditemukan. Coba tulis nama jalan dan kotanya saja.",
+    "address_low": "Tingkat keyakinan hasil ini rendah. Periksa titiknya di peta sebelum dipakai.",
+    "address_check": "Periksa titiknya di peta. Geser kalau belum tepat.",
+    "address_moved": "Titik digeser. Posisi yang baru akan dipakai.",
+    "address_choose": "Cari alamat dulu, lalu pilih salah satu hasilnya.",
+    "address_added": "Titik ditambahkan: {name}. Cari alamat lain, atau tutup jendela ini.",
+    "confidence_high": "Keyakinan tinggi",
+    "confidence_medium": "Keyakinan sedang",
+    "confidence_low": "Keyakinan rendah",
+    "match_kind_address": "nomor rumah",
+    "match_kind_street": "nama jalan",
+    "match_kind_place": "nama tempat",
+    "match_kind_area": "wilayah",
+    "add_from_address": "Cari alamat",
+    "fill_names": "Isi alamat",
+    "fill_names_tip": "Cari alamat untuk titik yang belum punya nama",
+    "names_none": "Semua titik sudah punya nama, atau daftarnya masih kosong.",
+    "names_many": "{n} titik belum punya nama. Tiap titik memakai 1 permintaan. Lanjutkan?",
+    "names_some": "{n} dari {total} titik mendapat alamat. Sisanya tidak punya alamat di dekatnya.",
+    "names_done": "{n} titik mendapat alamat.",
+    "queue_progress": "Mencari alamat: {done} dari {total}.",
+    "queue_waiting": (
+        "Mencari alamat: {done} dari {total}. Batas per menit tercapai, lanjut dalam "
+        "{seconds} detik."
+    ),
+    "queue_stop": "Berhenti",
+
+    # ── Tempat sekitar ──
+    "nearby_title": "Tempat Sekitar",
+    "nearby_centre": "Pusat pencarian",
+    "nearby_what": "Yang dicari",
+    "nearby_by_category": "Jenis tempat",
+    "nearby_by_text": "Nama tempat",
+    "nearby_text_placeholder": "Contoh: Indomaret",
+    "nearby_radius": "Radius",
+    "nearby_limit": "Jumlah maksimal",
+    "nearby_hint": (
+        "Pilih satu baris untuk melihat tempatnya di peta. Untuk memakai semuanya di jendela "
+        "rute, pilih “Dari layer”, lalu Nearby places."
+    ),
+    "nearby_compute": "Cari tempat",
+    "nearby_loading": "Mencari tempat…",
+    "nearby_none": "Tidak ada tempat yang cocok. Coba perbesar radiusnya.",
+    "nearby_item": "{rank}. {name} ({distance} m)",
+    "nearby_done": "{n} tempat ditambahkan ke peta. Jaraknya diukur lurus, bukan lewat jalan.",
+    "category_minimarket": "Minimarket",
+    "category_supermarket": "Supermarket",
+    "category_market": "Pasar",
+    "category_mall": "Mal",
+    "category_laundry": "Laundry",
+    "category_restaurant": "Restoran",
+    "category_cafe": "Kafe",
+    "category_kos": "Kos",
+    "category_hotel": "Hotel",
+    "category_school": "Sekolah",
+    "category_university": "Kampus",
+    "category_hospital": "Rumah sakit",
+    "category_clinic": "Klinik",
+    "category_pharmacy": "Apotek",
+    "category_bank": "Bank",
+    "category_atm": "ATM",
+    "category_mosque": "Masjid",
+    "category_church": "Gereja",
+    "category_fuel": "SPBU",
+    "category_parking": "Parkir",
+    "category_bus_stop": "Halte",
+    "category_station": "Stasiun",
+    "category_police": "Kantor polisi",
+    "category_park": "Taman",
+
+    # ── Geocode tabel ──
+    "table_title": "Geocode Tabel",
+    "table_source": "Tabel",
+    "table_columns": "Kolom alamat",
+    "table_suffix": "Tambahan di akhir",
+    "table_suffix_placeholder": "Bandung, Jawa Barat",
+    "table_example": "Yang dikirim untuk baris pertama: {address}",
+    "table_rows": "Baris",
+    "table_start": "Mulai dari baris",
+    "table_count": "Jumlah baris",
+    "table_quota_hint": (
+        "Tiap alamat memakai 1 unit kuota. Paket Free memuat 100 unit per hari dan 10 "
+        "permintaan per menit, jadi 100 alamat perlu sekitar 10 menit."
+    ),
+    "table_file_filter": "Tabel (*.csv *.xlsx)",
+    "table_file_failed": "File ini tidak bisa dibaca sebagai tabel.",
+    "table_compute": "Cari alamat",
+    "table_no_source": "Pilih file CSV atau XLSX, atau tambahkan tabel ke proyek.",
+    "table_no_columns": "Nyalakan minimal satu kolom alamat.",
+    "table_no_addresses": "Tidak ada alamat di baris yang dipilih.",
+    "table_layer": "Alamat: {name}",
+    "table_done": (
+        "{found} dari {rows} baris mendapat titik, {low} di antaranya dengan keyakinan rendah. "
+        "Titiknya bisa digeser dengan Vertex Tool di QGIS. Layer ini sementara, jadi simpan "
+        "ke file."
+    ),
+    "table_continue": "Berhenti sebelum baris {row}. Jalankan lagi untuk melanjutkan dari sana.",
 
     # ── Kendaraan ──
     "vehicle_label": "Kendaraan",
@@ -231,7 +358,7 @@ ID = {
     "error_unavailable": "Server sedang tidak tersedia. Coba lagi beberapa menit lagi.",
     "error_unsupported": "Sumber rute ini tidak punya fitur tersebut.",
     "error_needs_key": (
-        "Rute armada memerlukan API key NusaRoad. Akun Free tidak berbayar."
+        "Fitur ini memerlukan API key NusaRoad. Akun Free tidak berbayar."
     ),
     "error_fleet_too_large": (
         "Terlalu banyak lokasi atau kendaraan untuk paket Anda. Paket Free memuat "
@@ -416,7 +543,10 @@ ID = {
     "timeout": "Batas waktu permintaan",
     "seconds_suffix": " detik",
     "auto_clear_previous": "Ganti hasil sebelumnya saat menghitung lagi",
-    "privacy_notice": "Koordinat titik Anda dikirim ke sumber rute yang dipilih.",
+    "privacy_notice": (
+        "Koordinat titik Anda dikirim ke sumber rute yang dipilih. Alamat dan nama tempat "
+        "yang Anda cari dikirim ke NusaRoad."
+    ),
     "data_notice": "Data jalan © kontributor {osm}. {fix}",
     "fix_the_map": "Laporkan kesalahan peta",
     "reset_default": "Kembalikan bawaan",
@@ -476,6 +606,136 @@ EN = {
         "20 locations and 5 vehicles."
     ),
     "hint_fleet_nusaroad": "Free plan limits: 20 different locations and 5 vehicles.",
+    "data_source_label": "Data source",
+    "demo_geocode": (
+        "Demo mode without an API key: 20 requests per hour. Addresses in Indonesia only."
+    ),
+    "hint_geocode_nusaroad": (
+        "Addresses in Indonesia only. Each search uses 1 unit of the quota of your API key."
+    ),
+    "demo_nearby": "Demo mode without an API key: up to 20 places and 20 requests per hour.",
+    "hint_nearby_nusaroad": (
+        "Places in Indonesia only. Each search uses 1 unit of the quota of your API key."
+    ),
+    "demo_geocode_table": (
+        "Tables need an API key. A Free account costs nothing, and is enough for 100 "
+        "addresses per day."
+    ),
+    "hint_geocode_table_nusaroad": "Addresses in Indonesia only.",
+
+    # ── Address search ──
+    "address_title": "Find Address",
+    "address_text": "Address or place",
+    "address_placeholder": "Jl. Asia Afrika 65, Bandung",
+    "address_search": "Search",
+    "address_hint": "Press Enter to search. Include the name of the city.",
+    "address_drag": (
+        "A result can be away from the real location. If necessary, drag the red circle on "
+        "the map to the correct place."
+    ),
+    "address_use": "Use this point",
+    "address_add": "Add point",
+    "address_credit": "Address data © {osm} contributors and {overture}.",
+    "address_too_short": "Type at least 3 letters.",
+    "address_loading": "Searching…",
+    "address_none": "Address not found. Try only the name of the street and the city.",
+    "address_low": "The confidence of this result is low. Check the point on the map before you use it.",
+    "address_check": "Check the point on the map. Drag it if it is not correct.",
+    "address_moved": "You moved the point. The new position will be used.",
+    "address_choose": "Search for an address first, then select one of the results.",
+    "address_added": "Point added: {name}. Search for another address, or close this window.",
+    "confidence_high": "High confidence",
+    "confidence_medium": "Medium confidence",
+    "confidence_low": "Low confidence",
+    "match_kind_address": "house number",
+    "match_kind_street": "street name",
+    "match_kind_place": "place name",
+    "match_kind_area": "area",
+    "add_from_address": "Find address",
+    "fill_names": "Fill in addresses",
+    "fill_names_tip": "Find the address of each point without a name",
+    "names_none": "All points have a name, or the list is empty.",
+    "names_many": "Points without a name: {n}. Each one uses 1 request. Continue?",
+    "names_some": "{n} of {total} points got an address. There is no address near the others.",
+    "names_done": "Points that got an address: {n}.",
+    "queue_progress": "Finding addresses: {done} of {total}.",
+    "queue_waiting": (
+        "Finding addresses: {done} of {total}. This is the limit per minute. The search "
+        "continues in {seconds} seconds."
+    ),
+    "queue_stop": "Stop",
+
+    # ── Nearby places ──
+    "nearby_title": "Nearby Places",
+    "nearby_centre": "Centre of the search",
+    "nearby_what": "Search for",
+    "nearby_by_category": "Type of place",
+    "nearby_by_text": "Name of place",
+    "nearby_text_placeholder": "Example: Indomaret",
+    "nearby_radius": "Radius",
+    "nearby_limit": "Maximum number",
+    "nearby_hint": (
+        "Select a row to see the place on the map. To use all places in the route window, "
+        "click “From layer” there and choose Nearby places."
+    ),
+    "nearby_compute": "Find places",
+    "nearby_loading": "Finding places…",
+    "nearby_none": "No place matches. Try a larger radius.",
+    "nearby_item": "{rank}. {name} ({distance} m)",
+    "nearby_done": (
+        "Places added to the map: {n}. The distance is a straight line, not along the road."
+    ),
+    "category_minimarket": "Convenience store",
+    "category_supermarket": "Supermarket",
+    "category_market": "Market",
+    "category_mall": "Mall",
+    "category_laundry": "Laundry",
+    "category_restaurant": "Restaurant",
+    "category_cafe": "Cafe",
+    "category_kos": "Boarding house (kos)",
+    "category_hotel": "Hotel",
+    "category_school": "School",
+    "category_university": "University",
+    "category_hospital": "Hospital",
+    "category_clinic": "Clinic",
+    "category_pharmacy": "Pharmacy",
+    "category_bank": "Bank",
+    "category_atm": "ATM",
+    "category_mosque": "Mosque",
+    "category_church": "Church",
+    "category_fuel": "Fuel station",
+    "category_parking": "Parking",
+    "category_bus_stop": "Bus stop",
+    "category_station": "Station",
+    "category_police": "Police station",
+    "category_park": "Park",
+
+    # ── Geocode table ──
+    "table_title": "Geocode Table",
+    "table_source": "Table",
+    "table_columns": "Address columns",
+    "table_suffix": "Add to the end",
+    "table_suffix_placeholder": "Bandung, Jawa Barat",
+    "table_example": "Text for the first row: {address}",
+    "table_rows": "Rows",
+    "table_start": "Start from row",
+    "table_count": "Number of rows",
+    "table_quota_hint": (
+        "Each address uses 1 unit of quota. The Free plan has 100 units per day and 10 "
+        "requests per minute, so 100 addresses take about 10 minutes."
+    ),
+    "table_file_filter": "Tables (*.csv *.xlsx)",
+    "table_file_failed": "QGIS could not read this file as a table.",
+    "table_compute": "Find addresses",
+    "table_no_source": "Choose a CSV or XLSX file, or add a table to the project.",
+    "table_no_columns": "Turn on at least one address column.",
+    "table_no_addresses": "The rows that you chose have no address.",
+    "table_layer": "Addresses: {name}",
+    "table_done": (
+        "{found} of {rows} rows got a point. Low confidence: {low}. You can move the points "
+        "with the QGIS Vertex Tool. This layer is temporary, so save it to a file."
+    ),
+    "table_continue": "Stopped before row {row}. Run it again to continue from there.",
 
     # ── Vehicle ──
     "vehicle_label": "Vehicle",
@@ -657,7 +917,7 @@ EN = {
     "error_quota": "The quota of your API key is used up for this period.",
     "error_unavailable": "The server is not available now. Try again in a few minutes.",
     "error_unsupported": "This route source does not have that feature.",
-    "error_needs_key": "Fleet routes need a NusaRoad API key. A Free account costs nothing.",
+    "error_needs_key": "This feature needs a NusaRoad API key. A Free account costs nothing.",
     "error_fleet_too_large": (
         "Too many locations or vehicles for your plan. The Free plan permits 20 different "
         "locations, with the depot, and 5 vehicles."
@@ -839,7 +1099,10 @@ EN = {
     "timeout": "Request timeout",
     "seconds_suffix": " s",
     "auto_clear_previous": "Replace the previous result when you compute again",
-    "privacy_notice": "The coordinates of your points go to the route source that you choose.",
+    "privacy_notice": (
+        "The coordinates of your points go to the route source that you choose. The "
+        "addresses and place names that you search for go to NusaRoad."
+    ),
     "data_notice": "Road data © {osm} contributors. {fix}",
     "fix_the_map": "Report a map error",
     "reset_default": "Restore defaults",
