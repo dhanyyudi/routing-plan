@@ -15,8 +15,9 @@ class TestBlockerA:
 
     def test_extent_uses_layer_extent_to_output(self):
         src = inspect.getsource(core.ValhallaNavigatorCore._on_route_done)
-        assert "layerExtentToOutputExtent" in src, (
-            "BLOCKER-A regression: _on_route_done must use "
+        assert "zoom_to_result" in src and "setExtent" not in src
+        assert "layerExtentToOutputExtent" in inspect.getsource(route_renderer.zoom_to_result), (
+            "BLOCKER-A regression: zoom_to_result must use "
             "layerExtentToOutputExtent() for CRS-aware canvas zoom"
         )
 

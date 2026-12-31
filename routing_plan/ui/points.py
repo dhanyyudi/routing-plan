@@ -1,18 +1,23 @@
-"""Point lists: the table, and loading points from files and layers."""
+"""Point lists: the table, and points from files, layers and addresses."""
+
+from dataclasses import replace
 
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QBrush, QColor
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QComboBox, QDoubleSpinBox, QFileDialog, QHBoxLayout,
-    QHeaderView, QInputDialog, QPlainTextEdit, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QHeaderView, QInputDialog, QMessageBox, QPlainTextEdit, QTableWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ..core.valhalla_client import decode_polyline6, shape_points
 from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
 from .theme import colors
-from .widgets import PillGroup, button, label
+from .widgets import FlowLayout, PillGroup, button, label, section
+
+# Each name uses one unit of the quota. Ask before a larger number.
+ASK_ABOVE = 10
 
 
 class PointTable(QTableWidget):
@@ -125,21 +130,113 @@ def points_from_layer(parent):
     return load_from_layer(layers[names.index(name)]) if ok else None
 
 
+def add_addresses(dialog, table):
+    dialog.search_address(lambda point: table.set_points([*table.points, point]), many=True)
+
+
+def fill_names(dialog, table):
+    """Give the points without a name the address of their location."""
+    from ..core.core import client_for
+    from ..core.geocoding import address_at, ask_all
+
+    places = list(dict.fromkeys(
+        (p.lat, p.lon) for p in table.points if not p.name and not p.validate()
+    ))
+    if not places:
+        dialog.show_problem(tr("names_none"))
+        return
+    if len(places) > ASK_ABOVE and QMessageBox.question(
+        dialog, tr("fill_names"), tr("names_many", n=len(places)),
+    ) != QMessageBox.StandardButton.Yes:
+        return
+    client = client_for("nusaroad")
+
+    def on_done(answers):
+        names = {
+            place: found[0].short_address()
+            for place, found in answers.found.items() if isinstance(found, list) and found
+        }
+        # The user can change the table while the names come in.
+        table.set_points([
+            p if p.name else replace(p, name=names.get((p.lat, p.lon))) for p in table.points
+        ])
+        if answers.error:
+            dialog.show_error(answers.error)
+        elif len(names) < len(places):
+            dialog.show_problem(tr("names_some", n=len(names), total=len(places)))
+        else:
+            dialog.show_success(tr("names_done", n=len(names)))
+
+    dialog.run_queue(
+        len(places),
+        lambda wait, on_progress: ask_all(
+            places, lambda place: address_at(client, place), wait, on_progress,
+        ),
+        on_done,
+    )
+
+
+def point_list(dialog, title, table):
+    """``table`` under a title and the buttons that fill it."""
+    def load(source):
+        try:
+            points = source(dialog)
+        except Exception as e:
+            dialog.show_problem(tr("load_failed", error=e))
+            return
+        if points is not None:
+            table.set_points(points)
+
+    table.setMinimumHeight(200)
+    buttons = FlowLayout(spacing=4)
+    for text, variant, callback in (
+        (tr("add_from_map"), None, lambda: dialog.pick_on_map(
+            lambda lat, lon: table.set_points([*table.points, Waypoint(lat=lat, lon=lon)])
+        )),
+        (tr("add_from_address"), None, lambda: add_addresses(dialog, table)),
+        (tr("add_from_file"), None, lambda: load(points_from_file)),
+        (tr("add_from_layer"), None, lambda: load(points_from_layer)),
+        (tr("fill_names"), "quiet", lambda: fill_names(dialog, table)),
+        (tr("remove"), "quiet", table.remove_selected),
+        (tr("clear_all"), "quiet", lambda: table.set_points([])),
+    ):
+        widget = button(text, variant)
+        widget.clicked.connect(callback)
+        buttons.addWidget(widget)
+    return section(title, buttons, table)
+
+
 class PointField(QWidget):
-    """Latitude and longitude of one point, with a button to pick it."""
+    """Latitude and longitude of one point, with buttons to find it."""
 
     def __init__(self, dialog):
         super().__init__()
+        self._name = None
         self.latitude = self._spin(90, "Lat ")
         self.longitude = self._spin(180, "Lon ")
+        address_btn = button(tr("add_from_address"))
+        address_btn.clicked.connect(lambda: dialog.search_address(
+            lambda point: self.set_point(point.lat, point.lon, point.name)
+        ))
         pick_btn = button(tr("pick_on_map"))
         pick_btn.clicked.connect(lambda: dialog.pick_on_map(self.set_point))
-        layout = QHBoxLayout(self)
+        self._name_label = label("", "hint")
+        layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
-        layout.addWidget(self.latitude, 1)
-        layout.addWidget(self.longitude, 1)
-        layout.addWidget(pick_btn)
+        numbers, buttons = QHBoxLayout(), QHBoxLayout()
+        for row in (numbers, buttons):
+            row.setSpacing(8)
+            layout.addLayout(row)
+        numbers.addWidget(self.latitude, 1)
+        numbers.addWidget(self.longitude, 1)
+        buttons.addWidget(address_btn)
+        buttons.addWidget(pick_btn)
+        buttons.addStretch()
+        layout.addWidget(self._name_label)
+        for spin in (self.latitude, self.longitude):
+            # The name belongs to the point that was found, not to a new number.
+            spin.valueChanged.connect(lambda _: self._set_name(None))
         self.set_point(-6.2088, 106.8456)  # Jakarta
 
     @staticmethod
@@ -149,14 +246,24 @@ class PointField(QWidget):
         spin.setDecimals(6)
         spin.setSingleStep(0.001)
         spin.setPrefix(prefix)
+        # The default minimum is so wide that it pushes the button out of view.
+        spin.setMinimumWidth(140)
         return spin
 
-    def set_point(self, lat, lon):
+    def set_point(self, lat, lon, name=None):
         self.latitude.setValue(lat)
         self.longitude.setValue(lon)
+        self._set_name(name)
+
+    def _set_name(self, name):
+        self._name = name
+        self._name_label.setText(name or "")
+        self._name_label.setVisible(bool(name))
 
     def waypoint(self):
-        return Waypoint(lat=self.latitude.value(), lon=self.longitude.value())
+        return Waypoint(
+            lat=self.latitude.value(), lon=self.longitude.value(), name=self._name,
+        )
 
 
 class TraceSource(QWidget):

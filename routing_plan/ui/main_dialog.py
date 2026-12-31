@@ -3,17 +3,19 @@
 import json
 from dataclasses import replace
 
-from qgis.PyQt.QtCore import QDateTime
 from qgis.PyQt.QtWidgets import (
-    QCheckBox, QComboBox, QDateTimeEdit, QDoubleSpinBox, QFileDialog,
-    QHBoxLayout, QMenu, QMessageBox,
+    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QHBoxLayout, QMenu,
+    QMessageBox,
 )
 
 from ..core.engine import base_costing
 from ..core.settings import PluginSettings
 from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
-from .points import PointTable, points_from_file, points_from_layer
+from .points import (
+    PointTable, add_addresses, fill_names, points_from_file, points_from_layer,
+)
+from .road_rules import RouteCosts, TimeField
 from .widgets import (
     FlowLayout, PillGroup, RoutingDialog, SegmentedTabs, button, form_rows,
     group, label, link, mode_items, scroll_page, section,
@@ -118,6 +120,7 @@ class MainDialog(RoutingDialog):
         add_row = FlowLayout()
         for text, callback in (
             (tr("add_from_map"), lambda: self.pick_on_map(self._add_point)),
+            (tr("add_from_address"), lambda: add_addresses(self, self.table)),
             (tr("add_from_file"), lambda: self._load(points_from_file)),
             (tr("add_from_layer"), lambda: self._load(points_from_layer)),
         ):
@@ -135,6 +138,9 @@ class MainDialog(RoutingDialog):
         self.count_label = label("", "hint", wrap=False)
         row.addWidget(self.count_label)
         row.addStretch()
+        names_btn = button(tr("fill_names"), "quiet", tr("fill_names_tip"))
+        names_btn.clicked.connect(lambda: fill_names(self, self.table))
+        row.addWidget(names_btn)
         self.up_btn = button("↑", "quiet", tr("move_up"))
         self.up_btn.clicked.connect(lambda: self.table.move_selected(-1))
         self.down_btn = button("↓", "quiet", tr("move_down"))
@@ -206,16 +212,9 @@ class MainDialog(RoutingDialog):
         self._avoid_checks = {key: QCheckBox(tr(f"avoid_{key}")) for key in AVOID_KEYS}
         self._avoid_group = group(tr("avoid_label"), *self._avoid_checks.values())
 
-        self.date_group = PillGroup([
-            (0, tr("time_now")), (1, tr("time_depart")), (2, tr("time_arrive")),
-        ])
-        self.date_time_edit = QDateTimeEdit()
-        self.date_time_edit.setCalendarPopup(True)
-        self.date_time_edit.setDisplayFormat("yyyy-MM-dd HH:mm")
-        self.date_time_edit.setDateTime(QDateTime.currentDateTime().addSecs(3600))
-        self.date_time_edit.hide()
-        self.date_group.changed.connect(lambda kind: self.date_time_edit.setVisible(kind != 0))
-        self._time_group = group(tr("time_label"), self.date_group, self.date_time_edit)
+        self.time = TimeField(arrive=True)
+        self._time_group = group(tr("time_label"), self.time)
+        self.costs = RouteCosts()
 
         self.lang_group = PillGroup([("id", "Bahasa Indonesia"), ("en", "English")])
         self.lang_group.set_value(PluginSettings.get_language())
@@ -225,7 +224,7 @@ class MainDialog(RoutingDialog):
         self.units_group.set_value(PluginSettings.get_units())
 
         return scroll_page(
-            self._avoid_group, self._time_group,
+            self._avoid_group, self._time_group, self.costs,
             section(tr("language"), self.lang_group),
             section(tr("units"), self.units_group),
         )
@@ -259,6 +258,13 @@ class MainDialog(RoutingDialog):
         fixed_size = mode in ("van", "light-truck-4t")
         self._mode_hint.setText(tr(f"size_{mode}") if fixed_size else "")
         self._mode_hint.setVisible(fixed_size)
+        self.costs.set_vehicle(engine, mode)
+
+    def set_busy(self, busy):
+        super().set_busy(busy)
+        if not busy:
+            # The button also depends on the points.
+            self._on_points_changed()
 
     def _on_points_changed(self):
         points = self.table.points
@@ -377,13 +383,6 @@ class MainDialog(RoutingDialog):
         if self.engine() == "nusaroad" and not self._confirm_outside_indonesia(points):
             return
 
-        date_time = None
-        if self.engine() != "osrm" and self.date_group.value() != 0:
-            date_time = {
-                "type": self.date_group.value(),
-                "value": self.date_time_edit.dateTime().toString("yyyy-MM-ddTHH:mm"),
-            }
-
         PluginSettings.set_default_costing(self.mode_group.value())
         self.core.compute_route(
             order_waypoints(points, start, end, roundtrip),
@@ -394,7 +393,8 @@ class MainDialog(RoutingDialog):
                 "language": self.lang_group.value(),
             },
             optimized=self.optimized_check.isChecked(),
-            date_time=date_time,
+            date_time=self.time.value() if self.engine() != "osrm" else None,
+            vmm=self.costs.vmm(),
         )
         self.accept()
 
@@ -406,7 +406,7 @@ class MainDialog(RoutingDialog):
             "language": PluginSettings.get_language(),
             "units": PluginSettings.get_units(),
         })
-        self.date_time_edit.setDateTime(QDateTime.currentDateTime().addSecs(3600))
+        self.time.reset_time()
 
     def _preset(self):
         return {
@@ -426,7 +426,8 @@ class MainDialog(RoutingDialog):
             "shortest": self.shortest.isChecked(),
             "units": self.units_group.value(),
             "language": self.lang_group.value(),
-            "date_type": self.date_group.value(),
+            "date_type": self.time.kind.value(),
+            **self.costs.preset(),
         }
 
     def _apply_preset(self, preset):
@@ -453,8 +454,9 @@ class MainDialog(RoutingDialog):
         self.shortest.setChecked(preset.get("shortest", False))
         self.units_group.set_value(preset.get("units", "kilometers"))
         self.lang_group.set_value(preset.get("language", "id"))
-        self.date_group.set_value(0)
-        self.date_group.set_value(preset.get("date_type", 0))
+        self.time.kind.set_value(0)
+        self.time.kind.set_value(preset.get("date_type", 0))
+        self.costs.apply_preset(preset)
 
     def _save_preset(self):
         path, _ = QFileDialog.getSaveFileName(self, tr("preset_save"), "", "JSON (*.json)")
