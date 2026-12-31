@@ -153,7 +153,7 @@ def fill_names(dialog, table):
 
     def on_done(answers):
         names = {
-            place: found[0].short_name()
+            place: found[0].short_address()
             for place, found in answers.found.items() if isinstance(found, list) and found
         }
         # The user can change the table while the names come in.

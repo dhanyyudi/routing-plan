@@ -86,6 +86,16 @@ class TestPlaces:
         assert place.short_name() == "Jl. Asia Afrika 65, Braga"
         assert read_places({}) == []
 
+    @pytest.mark.parametrize("name, label, address, short", [
+        ("Alfamart", "Alfamart, Jalan Dalem Kaum, Balong Gede, Bandung",
+         "Jalan Dalem Kaum, Balong Gede, Bandung", "Jalan Dalem Kaum, Balong Gede"),
+        ("", "Jalan Braga 10, Braga, Bandung", "Jalan Braga 10, Braga, Bandung", "Jalan Braga 10, Braga"),
+        ("Monas", "Monas", "Monas", "Monas"),
+    ])
+    def test_address_without_the_name_of_the_place(self, name, label, address, short):
+        place = Place(0, 0, name=name, label=label)
+        assert (place.address(), place.short_address()) == (address, short)
+
     def test_map_outside_indonesia_does_not_stop_the_search(self):
         class Client:
             def geocode(self, text, near=None, limit=5):

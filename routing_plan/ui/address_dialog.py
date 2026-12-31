@@ -2,14 +2,14 @@
 
 from qgis.PyQt.QtCore import QSize, Qt
 from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPixmap
-from qgis.PyQt.QtWidgets import QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem
+from qgis.PyQt.QtWidgets import QHBoxLayout, QLineEdit
 
 from ..core.core import client_for
 from ..core.geocoding import MAX_TEXT, find_address, is_valid_text
 from ..core.place_renderer import CONFIDENCE_COLORS
 from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
-from .widgets import RoutingDialog, button, label, link, scroll_page, section
+from .widgets import ResultList, RoutingDialog, button, label, link, scroll_page, section
 
 # An area such as a city needs a wider view than one building.
 AREA_SCALE = 50000
@@ -72,11 +72,9 @@ class AddressDialog(RoutingDialog):
         row.addWidget(self.text, 1)
         row.addWidget(self.search_btn)
 
-        self.results = QListWidget()
+        self.results = ResultList()
         self.results.setMinimumHeight(180)
         self.results.setIconSize(QSize(12, 12))
-        self.results.setWordWrap(True)
-        self.results.setAccessibleName(tr("result_label"))
         self.results.currentItemChanged.connect(lambda item, _: self._show_place(item))
         self.results.itemDoubleClicked.connect(lambda _: self._use())
         return scroll_page(
@@ -147,16 +145,15 @@ class AddressDialog(RoutingDialog):
         if not self.isVisible():
             # The user closed the window before the answer came.
             return
-        self.results.clear()
-        self._point = None
+        rows = []
         for place in places:
             details = " · ".join(filter(None, (
                 tr(f"confidence_{place.confidence}") if place.confidence else "",
                 tr(f"match_kind_{place.match}") if place.match else "",
             )))
-            item = QListWidgetItem(confidence_icon(place.confidence), f"{place.label}\n{details}")
-            item.setData(Qt.ItemDataRole.UserRole, place)
-            self.results.addItem(item)
+            rows.append((f"{place.label}\n{details}", place, confidence_icon(place.confidence)))
+        self.results.show_results(rows)
+        self._point = None
         if not places:
             self._remove_marker()
             self.show_problem(tr("address_none"))

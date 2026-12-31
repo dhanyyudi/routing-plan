@@ -1,7 +1,7 @@
 """Nearby window: places of one type, or with one name, around a point."""
 
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtWidgets import QComboBox, QLineEdit, QListWidget, QListWidgetItem, QSpinBox
+from qgis.PyQt.QtWidgets import QComboBox, QLineEdit, QSpinBox
 
 from ..core import auth
 from ..core.core import client_for
@@ -9,7 +9,9 @@ from ..core.geocoding import CATEGORIES, MAX_TEXT, is_valid_text, read_places
 from ..i18n import tr
 from .address_dialog import data_credit
 from .points import PointField
-from .widgets import PillGroup, RoutingDialog, form_rows, label, scroll_page, section
+from .widgets import (
+    PillGroup, ResultList, RoutingDialog, form_rows, label, scroll_page, section,
+)
 
 DEMO_PLACES = 20
 MAX_PLACES = 50
@@ -51,10 +53,8 @@ class NearbyDialog(RoutingDialog):
         self.limit.setRange(1, MAX_PLACES)
         self.limit.setValue(DEMO_PLACES)
 
-        self.results = QListWidget()
+        self.results = ResultList()
         self.results.setMinimumHeight(160)
-        self.results.setWordWrap(True)
-        self.results.setAccessibleName(tr("result_label"))
         self.results.currentItemChanged.connect(lambda item, _: self._show_place(item))
         return scroll_page(
             section(tr("nearby_centre"), self.centre),
@@ -97,16 +97,15 @@ class NearbyDialog(RoutingDialog):
         from ..core.route_renderer import remove_layers, zoom_to_result
         from ..core.settings import PluginSettings
 
-        self.results.clear()
+        self.results.show_results([
+            (tr(
+                "nearby_item", rank=rank, name=place.short_name(), distance=place.distance_m,
+            ) + f"\n{place.address()}", place, None)
+            for rank, place in enumerate(places, 1)
+        ])
         if not places:
             self.show_problem(tr("nearby_none"))
             return
-        for rank, place in enumerate(places, 1):
-            item = QListWidgetItem(tr(
-                "nearby_item", rank=rank, name=place.short_name(), distance=place.distance_m,
-            ) + f"\n{place.label}")
-            item.setData(Qt.ItemDataRole.UserRole, place)
-            self.results.addItem(item)
         if PluginSettings.get_auto_clear_previous():
             remove_layers(NEARBY_LAYER_NAME)
         layer = build_nearby_layer(places)

@@ -59,7 +59,17 @@ class Place:
 
     def short_name(self):
         """The name of the place, or the start of its address."""
-        return self.name or ", ".join(self.label.split(", ")[:2])
+        return self.name or self.short_address()
+
+    def address(self):
+        """The label without the name of the place, when there is more than the name."""
+        start = f"{self.name}, "
+        return self.label[len(start):] if self.name and self.label.startswith(start) else self.label
+
+    def short_address(self):
+        """The start of the address, also for a place with a name. A point next
+        to a shop is not that shop, but it is in that street."""
+        return ", ".join(self.address().split(", ")[:2])
 
 
 @dataclass

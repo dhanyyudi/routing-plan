@@ -4,7 +4,8 @@ from qgis.PyQt.QtCore import QEvent, QPoint, QRect, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtWidgets import (
     QButtonGroup, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLayout,
-    QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
+    QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
+    QVBoxLayout, QWidget,
 )
 
 from ..core import auth
@@ -108,6 +109,47 @@ class Note(QLabel):
         self.style().unpolish(self)
         self.style().polish(self)
         self.setVisible(bool(text))
+
+
+class ResultList(QListWidget):
+    """A list of results that shows each text in full, on as many lines as it needs."""
+
+    # The padding of an item in the style sheet, plus the margin Qt adds to its text.
+    SPACE = QSize(24, 14)
+
+    def __init__(self):
+        super().__init__()
+        self.setWordWrap(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setAccessibleName(tr("result_label"))
+
+    def show_results(self, rows):
+        """``rows`` has ``(text, data, icon)``. The icon can be None."""
+        self.clear()
+        for text, data, icon in rows:
+            item = QListWidgetItem(text)
+            item.setData(Qt.ItemDataRole.UserRole, data)
+            if icon is not None:
+                item.setIcon(icon)
+            self.addItem(item)
+        self._fit()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self):
+        # With a style sheet, Qt does not count the padding when it wraps the
+        # text, and then the last line of an item can be cut off.
+        self.ensurePolished()
+        for row in range(self.count()):
+            item = self.item(row)
+            icon = 0 if item.icon().isNull() else self.iconSize().width() + 8
+            width = self.viewport().width() - self.SPACE.width() - icon
+            text = self.fontMetrics().boundingRect(
+                QRect(0, 0, width, 10000), int(Qt.TextFlag.TextWordWrap), item.text(),
+            )
+            item.setSizeHint(QSize(0, text.height() + self.SPACE.height()))
 
 
 def link(href, text):
