@@ -18,6 +18,7 @@ ID = {
     "toolbar_tip": "Routing Plan: hitung rute dari titik-titik Anda",
 
     # ── Sumber rute ──
+    "tip_name": "Penjelasan: {name}",
     "engine_label": "Sumber rute",
     "engine_nusaroad": "NusaRoad",
     "engine_valhalla": "Server Valhalla",
@@ -518,10 +519,11 @@ ID = {
     "settings_saved": "Pengaturan disimpan",
     "key_label": "API key NusaRoad",
     "key_hint": (
-        "Tanpa key, NusaRoad berjalan dalam mode demo dengan batas kecil. Buat key di "
-        "{link} dan kosongkan “Domain diizinkan”. QGIS menyimpannya terenkripsi, dan "
-        "bisa meminta master password Anda."
+        "Tanpa key, NusaRoad berjalan dalam mode demo dengan batas kecil. Saat membuat "
+        "key, kosongkan “Domain diizinkan”. QGIS menyimpan key terenkripsi, dan bisa "
+        "meminta master password Anda."
     ),
+    "key_create": "Buat key di {link}.",
     "key_link": "halaman API key",
     "key_stored": "Key sudah tersimpan. Isi untuk menggantinya.",
     "key_remove": "Hapus key",
@@ -570,6 +572,7 @@ EN = {
     "toolbar_tip": "Routing Plan: compute a route from your points",
 
     # ── Route source ──
+    "tip_name": "Explanation: {name}",
     "engine_label": "Route source",
     "engine_nusaroad": "NusaRoad",
     "engine_valhalla": "Valhalla server",
@@ -1074,10 +1077,11 @@ EN = {
     "settings_saved": "Settings saved",
     "key_label": "NusaRoad API key",
     "key_hint": (
-        "Without a key, NusaRoad runs in demo mode with small limits. Create a key on "
-        "the {link} and leave “Allowed domains” empty. QGIS stores it encrypted, and "
-        "can ask for your master password."
+        "Without a key, NusaRoad runs in demo mode with small limits. When you create a "
+        "key, leave “Allowed domains” empty. QGIS stores the key encrypted, and can ask "
+        "for your master password."
     ),
+    "key_create": "Create a key on the {link}.",
     "key_link": "API keys page",
     "key_stored": "A key is stored. Type here to replace it.",
     "key_remove": "Remove key",

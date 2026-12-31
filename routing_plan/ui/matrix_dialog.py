@@ -1,12 +1,13 @@
 """OD Matrix window: time and distance between many origins and destinations."""
 
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QCheckBox, QFileDialog, QHBoxLayout
 
 from ..core.core import client_for
 from ..i18n import tr
 from .points import PointTable, point_list
 from .road_rules import DepartureRules
-from .widgets import RoutingDialog, button, scroll_page, section
+from .widgets import RoutingDialog, button, group, scroll_page, section
 
 
 class MatrixDialog(RoutingDialog):
@@ -34,9 +35,13 @@ class MatrixDialog(RoutingDialog):
 
         self.draw_lines_check = QCheckBox(tr("matrix_draw_lines"))
         self.road_rules = DepartureRules(self)
+        choices = QHBoxLayout()
+        choices.setSpacing(16)
+        vehicle = group(tr("vehicle_label"), self.mode_group)
+        choices.addWidget(vehicle, 1, Qt.AlignmentFlag.AlignTop)
+        choices.addWidget(self.road_rules, 2, Qt.AlignmentFlag.AlignTop)
         return scroll_page(
-            section(tr("vehicle_label"), self.mode_group),
-            self.road_rules,
+            choices,
             tables,
             section(tr("result_label"), self.draw_lines_check),
         )

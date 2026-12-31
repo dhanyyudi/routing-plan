@@ -1,11 +1,13 @@
 """Shared widgets for the Routing Plan windows."""
 
+from html import escape
+
 from qgis.PyQt.QtCore import QEvent, QPoint, QRect, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtWidgets import (
-    QButtonGroup, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLayout,
+    QButtonGroup, QComboBox, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLayout,
     QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
-    QVBoxLayout, QWidget,
+    QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget,
 )
 
 from ..core import auth
@@ -14,6 +16,8 @@ from ..core.error_text import SETTINGS_ERRORS, describe_error
 from ..core.settings import PluginSettings
 from ..i18n import tr
 from .theme import add_hard_shadow, apply_theme, colors
+
+HEADING_HEIGHT = 18
 
 
 def label(text, role, wrap=True):
@@ -29,6 +33,8 @@ def section_label(text):
     font = QFont(widget.font())
     font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.9)
     widget.setFont(font)
+    # The same with and without a tip, so that controls side by side line up.
+    widget.setMinimumHeight(HEADING_HEIGHT)
     return widget
 
 
@@ -55,11 +61,63 @@ def button(text, variant=None, tooltip=None):
     return widget
 
 
-def section(title, *items):
-    """A titled group of widgets and layouts, stacked vertically."""
+class InfoTip(QPushButton):
+    """Small "i" beside a title. The explanation is in its tooltip, which also
+    opens with a click or the space bar. Hidden while it has no text."""
+
+    def __init__(self, name, text=""):
+        super().__init__()
+        self.setProperty("variant", "info")
+        self.setAutoDefault(False)
+        self.setFixedSize(22, HEADING_HEIGHT)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(tr("tip_name", name=name))
+        self.clicked.connect(lambda _: self._open())
+        self.set_text(text)
+
+    def set_text(self, text):
+        self.setAccessibleDescription(text)
+        # Qt wraps only rich text.
+        self.setToolTip(f"<qt>{escape(text)}</qt>" if text else "")
+        # Without a parent, Qt would open the icon as a window of its own.
+        if self.parent() or not text:
+            self.setVisible(bool(text))
+
+    def _open(self):
+        # Qt puts the text below this point, or above it at the end of the screen.
+        # A text over the icon would take the pointer from it and then flicker.
+        QToolTip.showText(self.mapToGlobal(QPoint(0, 4)), self.toolTip(), self)
+
+    def event(self, event):
+        # No delay: the pointer comes here only to read the text.
+        if event.type() in (QEvent.Type.Enter, QEvent.Type.ToolTip):
+            self._open()
+            if event.type() == QEvent.Type.ToolTip:
+                return True
+        return super().event(event)
+
+
+def heading(title, tip):
+    """A title label with its ``InfoTip`` directly after the text."""
+    title.setWordWrap(False)
+    row = QHBoxLayout()
+    row.setSpacing(2)
+    row.addWidget(title)
+    row.addWidget(tip)
+    row.addStretch()
+    return row
+
+
+def section(title, *items, tip=None):
+    """A titled group of widgets and layouts, stacked vertically. ``tip`` is
+    an explanation, as text or as an ``InfoTip`` that changes later."""
     box = QVBoxLayout()
     box.setSpacing(8)
-    if title:
+    if tip:
+        tip = tip if isinstance(tip, InfoTip) else InfoTip(title, tip)
+        box.addLayout(heading(section_label(title), tip))
+    elif title:
         box.addWidget(section_label(title))
     for item in items:
         if isinstance(item, QLayout):
@@ -69,12 +127,12 @@ def section(title, *items):
     return box
 
 
-def group(title, *items):
+def group(title, *items, tip=None):
     """A ``section()`` in a widget, so that it can be hidden."""
     widget = QWidget()
     box = QVBoxLayout(widget)
     box.setContentsMargins(0, 0, 0, 0)
-    box.addLayout(section(title, *items))
+    box.addLayout(section(title, *items, tip=tip))
     return widget
 
 
@@ -217,8 +275,48 @@ class FlowLayout(QLayout):
         return y + row_height - rect.y() + margins.bottom()
 
 
+class Dropdown(QComboBox):
+    """One choice from a list. Use ``PillGroup`` when there are only two."""
+
+    changed = pyqtSignal(object)
+
+    def __init__(self, name, items=()):
+        super().__init__()
+        self.setAccessibleName(name)
+        # The default delegate ignores the item padding of the style sheet.
+        self.setItemDelegate(QStyledItemDelegate(self))
+        self._values = []
+        self.set_items(items)
+        self.currentIndexChanged.connect(lambda _: self.changed.emit(self.value()))
+
+    def set_items(self, items):
+        """Replace the choices. Keeps the current value when it still exists,
+        else selects the first one. Always emits ``changed``."""
+        wanted = self.value()
+        self.blockSignals(True)
+        self.clear()
+        self._values = [value for value, _ in items]
+        self.addItems([text for _, text in items])
+        self.set_value(wanted)
+        self.blockSignals(False)
+        if self._values:
+            self.changed.emit(self.value())
+
+    def value(self):
+        index = self.currentIndex()
+        return self._values[index] if index >= 0 else None
+
+    def set_value(self, value):
+        if value in self._values:
+            self.setCurrentIndex(self._values.index(value))
+
+    def wheelEvent(self, event):
+        # Let the page scroll. Otherwise the wheel changes the choice unseen.
+        event.ignore()
+
+
 class PillGroup(QWidget):
-    """A set of pills of which one is selected, for short lists of choices."""
+    """Two pills of which one is selected. Longer lists use ``Dropdown``."""
 
     changed = pyqtSignal(object)
 
@@ -369,13 +467,20 @@ class RoutingDialog(QDialog):
         layout.setSpacing(14)
         layout.addWidget(label(tr(self.title_key), "title"))
 
-        self.engine_group = PillGroup(engine_items(self.feature))
+        engines = engine_items(self.feature)
+        self.engine_group = Dropdown(tr(self.engine_key), engines)
         self.engine_group.set_value(default_engine(self.feature))
         self.engine_note = Note()
         self.engine_note.linkActivated.connect(self._on_link)
-        layout.addLayout(section(tr(self.engine_key), self.engine_group, self.engine_note))
+        source = [self.engine_group, self.engine_note]
+        if len(engines) == 1:
+            # Nothing to choose, so show the name only.
+            self.engine_group.hide()
+            source.insert(0, label(engines[0][1], "value"))
+        self.engine_tip = InfoTip(tr(self.engine_key))
+        layout.addLayout(section(tr(self.engine_key), *source, tip=self.engine_tip))
 
-        self.mode_group = PillGroup()
+        self.mode_group = Dropdown(tr("vehicle_label"))
         layout.addWidget(self.build_body(), 1)
 
         self.status = Note()
@@ -432,13 +537,19 @@ class RoutingDialog(QDialog):
 
     def _update_engine_note(self):
         engine = self.engine()
+        note, tip, kind = "", "", "info"
         if engine == "nusaroad" and not auth.has_api_key():
-            text = tr(f"demo_{self.feature}") + " " + link("settings", tr("enter_key"))
+            note = tr(f"demo_{self.feature}") + " " + link("settings", tr("enter_key"))
             # The demo has none of these.
-            missing = self.feature in ("match", "fleet", "geocode_table")
-            self.engine_note.show_message(text, "warning" if missing else "info")
+            if self.feature in ("match", "fleet", "geocode_table"):
+                kind = "warning"
+        elif engine == "nusaroad" and self.feature == "match":
+            # Most plans do not have this feature, so the text stays in view.
+            note = self.engine_hint(engine)
         else:
-            self.engine_note.show_message(self.engine_hint(engine), "info")
+            tip = self.engine_hint(engine)
+        self.engine_note.show_message(note, kind)
+        self.engine_tip.set_text(tip)
 
     def _on_link(self, href):
         if href == "stop":

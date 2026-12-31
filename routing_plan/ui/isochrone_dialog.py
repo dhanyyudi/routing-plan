@@ -6,7 +6,7 @@ from ..core.core import client_for
 from ..i18n import tr
 from .points import PointField
 from .road_rules import DepartureRules
-from .widgets import FlowLayout, PillGroup, RoutingDialog, button, form_rows, label, scroll_page, section
+from .widgets import FlowLayout, PillGroup, RoutingDialog, button, form_rows, scroll_page, section
 
 # From the nearest contour to the farthest.
 CONTOUR_COLORS = ("40bf40", "bfbf40", "bf8040", "bf4040")
@@ -70,7 +70,7 @@ class IsochroneDialog(RoutingDialog):
                 form_rows(
                     (tr("iso_denoise"), self.denoise), (tr("iso_generalize"), self.generalize),
                 ),
-                label(tr("iso_shape_hint"), "hint"),
+                tip=tr("iso_shape_hint"),
             ),
         )
 

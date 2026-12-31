@@ -70,7 +70,7 @@ class GeocodeDialog(RoutingDialog):
             section(
                 tr("table_rows"),
                 form_rows((tr("table_start"), self.start), (tr("table_count"), self.count)),
-                label(tr("table_quota_hint"), "hint"),
+                tip=tr("table_quota_hint"),
             ),
             data_credit(),
         )

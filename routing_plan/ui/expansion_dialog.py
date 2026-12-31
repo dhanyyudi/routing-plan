@@ -5,7 +5,7 @@ from qgis.PyQt.QtWidgets import QCheckBox
 from ..core.core import client_for
 from ..i18n import tr
 from .points import PointField
-from .widgets import PillGroup, RoutingDialog, group, scroll_page, section
+from .widgets import Dropdown, RoutingDialog, group, scroll_page, section
 
 PROPERTIES = ("duration", "distance", "cost", "edge_status")
 ISOCHRONE_CONTOURS = [{"time": 15}]
@@ -22,7 +22,7 @@ class ExpansionDialog(RoutingDialog):
         self.add_compute(tr("exp_compute"), self._on_compute)
 
     def build_body(self):
-        self.action = PillGroup([
+        self.action = Dropdown(tr("exp_action"), [
             (action, tr(f"exp_action_{action}"))
             for action in ("route", "isochrone", "sources_to_targets")
         ])

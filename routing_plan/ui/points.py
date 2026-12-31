@@ -14,7 +14,7 @@ from ..core.valhalla_client import decode_polyline6, shape_points
 from ..core.waypoint_loader import Waypoint
 from ..i18n import tr
 from .theme import colors
-from .widgets import FlowLayout, PillGroup, button, label, section
+from .widgets import Dropdown, FlowLayout, button, label, section
 
 # Each name uses one unit of the quota. Ask before a larger number.
 ASK_ABOVE = 10
@@ -275,7 +275,10 @@ class TraceSource(QWidget):
         self._line_only = line_only
         self._file_points = None
 
-        self.kind = PillGroup([(kind, tr(f"trace_{kind}")) for kind in kinds])
+        self.kind = Dropdown(
+            tr("elev_source_label" if line_only else "match_source_label"),
+            [(kind, tr(f"trace_{kind}")) for kind in kinds],
+        )
         self.layer_combo = QComboBox()
         self._file_row = QWidget()
         file_layout = QHBoxLayout(self._file_row)

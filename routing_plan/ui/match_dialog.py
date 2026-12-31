@@ -5,7 +5,7 @@ from qgis.PyQt.QtWidgets import QCheckBox
 from ..core.core import client_for
 from ..i18n import tr
 from .points import TraceSource
-from .widgets import PillGroup, RoutingDialog, group, label, scroll_page, section
+from .widgets import Dropdown, RoutingDialog, group, scroll_page, section
 
 
 class MatchDialog(RoutingDialog):
@@ -20,11 +20,11 @@ class MatchDialog(RoutingDialog):
 
     def build_body(self):
         self.trace = TraceSource(self.core, ("layer", "file", "polyline"))
-        self.shape_match = PillGroup([
+        self.shape_match = Dropdown(tr("match_shape_match"), [
             (value, tr(f"match_{value}")) for value in ("walk_or_snap", "map_snap", "edge_walk")
         ])
         self._shape_group = group(
-            tr("match_shape_match"), self.shape_match, label(tr("match_shape_hint"), "hint"),
+            tr("match_shape_match"), self.shape_match, tip=tr("match_shape_hint"),
         )
         self.attributes_check = QCheckBox(tr("match_with_attributes"))
         return scroll_page(
