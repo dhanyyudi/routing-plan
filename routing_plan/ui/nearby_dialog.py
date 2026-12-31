@@ -9,9 +9,7 @@ from ..core.geocoding import CATEGORIES, MAX_TEXT, is_valid_text, read_places
 from ..i18n import tr
 from .address_dialog import data_credit
 from .points import PointField
-from .widgets import (
-    PillGroup, ResultList, RoutingDialog, form_rows, label, scroll_page, section,
-)
+from .widgets import PillGroup, ResultList, RoutingDialog, form_rows, scroll_page, section
 
 DEMO_PLACES = 20
 MAX_PLACES = 50
@@ -60,7 +58,7 @@ class NearbyDialog(RoutingDialog):
             section(tr("nearby_centre"), self.centre),
             section(tr("nearby_what"), self.by, self.category, self.text),
             form_rows((tr("nearby_radius"), self.radius), (tr("nearby_limit"), self.limit)),
-            section(tr("result_label"), self.results, label(tr("nearby_hint"), "hint")),
+            section(tr("result_label"), self.results, tip=tr("nearby_hint")),
             data_credit(),
         )
 

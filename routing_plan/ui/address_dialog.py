@@ -78,8 +78,8 @@ class AddressDialog(RoutingDialog):
         self.results.currentItemChanged.connect(lambda item, _: self._show_place(item))
         self.results.itemDoubleClicked.connect(lambda _: self._use())
         return scroll_page(
-            section(tr("address_text"), row, label(tr("address_hint"), "hint")),
-            section(tr("result_label"), self.results, label(tr("address_drag"), "hint")),
+            section(tr("address_text"), row, tip=tr("address_hint")),
+            section(tr("result_label"), self.results, tip=tr("address_drag")),
             data_credit(),
         )
 

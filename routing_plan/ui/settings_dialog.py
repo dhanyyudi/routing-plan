@@ -8,7 +8,9 @@ from ..core import auth
 from ..core.settings import DEFAULT_ENDPOINTS, PluginSettings
 from ..i18n import tr
 from .theme import apply_theme
-from .widgets import Note, PillGroup, button, engine_items, label, link, scroll_page, section
+from .widgets import (
+    Dropdown, Note, PillGroup, button, engine_items, label, link, scroll_page, section,
+)
 
 KEYS_URL = "https://route.dhanypedia.com/app/keys"
 
@@ -30,7 +32,7 @@ class SettingsDialog(QDialog):
         layout.setSpacing(14)
         layout.addWidget(label(tr("settings_title"), "title"))
 
-        self.engine_group = PillGroup(engine_items("route"))
+        self.engine_group = Dropdown(tr("engine_label"), engine_items("route"))
         self.engine_group.changed.connect(lambda _: self._show_engine_settings())
 
         self.key_edit = QLineEdit()
@@ -42,8 +44,9 @@ class SettingsDialog(QDialog):
         key_row.setSpacing(6)
         key_row.addWidget(self.key_edit, 1)
         key_row.addWidget(self.remove_key_btn)
-        key_hint = label(tr("key_hint", link=link(KEYS_URL, tr("key_link"))), "hint")
-        key_hint.setOpenExternalLinks(True)
+        # A link in a tooltip cannot be clicked, so this line stays in view.
+        key_create = label(tr("key_create", link=link(KEYS_URL, tr("key_link"))), "hint")
+        key_create.setOpenExternalLinks(True)
 
         self.valhalla_edit = QLineEdit()
         self.valhalla_edit.setPlaceholderText(DEFAULT_ENDPOINTS["valhalla"])
@@ -57,11 +60,11 @@ class SettingsDialog(QDialog):
         data_hint.setOpenExternalLinks(True)
 
         self._engine_pages = {
-            "nusaroad": self._page(tr("key_label"), key_row, key_hint),
+            "nusaroad": self._page(tr("key_label"), key_row, key_create, tip=tr("key_hint")),
             "valhalla": self._page(
-                tr("valhalla_url"), self.valhalla_edit, label(tr("valhalla_hint"), "hint"),
+                tr("valhalla_url"), self.valhalla_edit, tip=tr("valhalla_hint"),
             ),
-            "osrm": self._page(tr("osrm_url"), self.osrm_edit, label(tr("osrm_hint"), "hint")),
+            "osrm": self._page(tr("osrm_url"), self.osrm_edit, tip=tr("osrm_hint")),
         }
 
         self.language_group = PillGroup([("id", "Bahasa Indonesia"), ("en", "English")])
@@ -103,11 +106,11 @@ class SettingsDialog(QDialog):
         layout.addLayout(buttons)
 
     @staticmethod
-    def _page(title, *items):
+    def _page(title, *items, tip):
         page = QWidget()
         box = QVBoxLayout(page)
         box.setContentsMargins(0, 8, 0, 0)
-        box.addLayout(section(title, *items))
+        box.addLayout(section(title, *items, tip=tip))
         return page
 
     def _show_engine_settings(self):

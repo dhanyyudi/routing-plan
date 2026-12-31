@@ -14,7 +14,7 @@ about=Plugin for routes between points (CSV/XLSX/GeoJSON/KML, layers or map
     contributors and Overture Maps.
     The coordinates of your points go to the route source that you choose.
     The addresses that you search for go to NusaRoad.
-version=1.1.0
+version=1.1.1
 author=Dhany Yudi Prasetyo
 email=dhanyyudi.prasetyo@gmail.com
 tracker=https://github.com/dhanyyudi/routing-plan/issues
@@ -32,7 +32,11 @@ server=False
 qgisMaximumVersion=4.99
 
 # Keep the changelog in [general]. plugins.qgis.org reads no other section.
-changelog=1.1.0
+changelog=1.1.1
+    - Choose the route source, the vehicle, the time and the plate from
+      dropdown lists. The windows are shorter and easier to scan.
+    - Point at the "i" beside a title to read its explanation.
+  1.1.0
     - Add address search for Indonesia (NusaRoad). Find an address or a
       place, check its confidence, drag the point on the map to correct
       it, and use it in the route, matrix, fleet and other windows.

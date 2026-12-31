@@ -17,8 +17,8 @@ from .points import (
 )
 from .road_rules import RouteCosts, TimeField
 from .widgets import (
-    FlowLayout, PillGroup, RoutingDialog, SegmentedTabs, button, form_rows,
-    group, label, link, mode_items, scroll_page, section,
+    Dropdown, FlowLayout, InfoTip, PillGroup, RoutingDialog, SegmentedTabs, button,
+    form_rows, group, label, link, mode_items, scroll_page, section,
 )
 
 TIP_URL = "https://tiptap.gg/dhanypedia/tip"
@@ -158,6 +158,7 @@ class MainDialog(RoutingDialog):
         self.roundtrip_check.toggled.connect(lambda on: self.end_combo.setEnabled(not on))
         self.optimized_check = QCheckBox(tr("optimize_order"))
         self.optimize_note = label(tr("optimize_nusaroad"), "hint")
+        self.optimized_check.toggled.connect(lambda _: self._update_optimize_note())
 
         return scroll_page(
             section(tr("points_label"), add_row, self.table, row),
@@ -178,7 +179,7 @@ class MainDialog(RoutingDialog):
             (tr("length"), self.truck_length), (tr("weight"), self.truck_weight),
         ))
 
-        self.bike_type = PillGroup([
+        self.bike_type = Dropdown(tr("bike_label"), [
             (kind, tr(f"bike_{kind.lower()}")) for kind in ("Road", "Hybrid", "Cross", "Mountain")
         ])
         self.bike_speed = _spin(5.0, 50.0, 25.0, " km/h")
@@ -198,13 +199,13 @@ class MainDialog(RoutingDialog):
                 (tr("use_living_streets"), self.use_living_streets),
                 (tr("use_tracks"), self.use_tracks),
             ),
-            label(tr("preference_hint"), "hint"),
+            tip=tr("preference_hint"),
         )
 
-        self._mode_hint = label("", "hint")
+        self._size_tip = InfoTip(tr("vehicle_label"))
         self.mode_group.changed.connect(lambda _: self._on_mode_changed())
         return scroll_page(
-            section(tr("vehicle_label"), self.mode_group, self._mode_hint),
+            section(tr("vehicle_label"), self.mode_group, tip=self._size_tip),
             self._truck_group, self._bike_group, self._walk_group, self._preference_group,
         )
 
@@ -241,8 +242,14 @@ class MainDialog(RoutingDialog):
         # The OSRM client sends none of these options.
         self._avoid_group.setVisible(engine != "osrm")
         self._time_group.setVisible(engine != "osrm")
-        self.optimize_note.setVisible(engine == "nusaroad")
+        self._update_optimize_note()
         self._on_mode_changed()
+
+    def _update_optimize_note(self):
+        """The text matters only when the user wants this option."""
+        self.optimize_note.setVisible(
+            self.engine() == "nusaroad" and self.optimized_check.isChecked()
+        )
 
     def _on_mode_changed(self):
         engine, mode = self.engine(), self.mode_group.value()
@@ -256,8 +263,7 @@ class MainDialog(RoutingDialog):
             has_options and base not in ("bicycle", "pedestrian")
         )
         fixed_size = mode in ("van", "light-truck-4t")
-        self._mode_hint.setText(tr(f"size_{mode}") if fixed_size else "")
-        self._mode_hint.setVisible(fixed_size)
+        self._size_tip.set_text(tr(f"size_{mode}") if fixed_size else "")
         self.costs.set_vehicle(engine, mode)
 
     def set_busy(self, busy):

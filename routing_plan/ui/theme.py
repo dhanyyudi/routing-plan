@@ -84,6 +84,7 @@ QLabel[role="total"] { font-size: 16px; font-weight: 700; }
 QLabel[role="section"] {
     color: $text_muted; font-family: $mono; font-size: 11px;
 }
+QLabel[role="value"] { font-weight: 600; }
 QLabel[role="hint"] { color: $text_muted; font-size: 12px; }
 
 QLabel[role="note"] {
@@ -124,6 +125,13 @@ QPushButton[variant="pill"] { border-radius: 15px; min-height: 16px; }
 QPushButton[variant="pill"]:checked { background: $selected; color: $on_selected; }
 QPushButton[variant="pill"]:checked:focus { border-color: $focus; }
 
+QPushButton[variant="info"] {
+    background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0;
+    image: url("$icons/info-$name.svg");
+}
+QPushButton[variant="info"]:hover { background: $border_soft; }
+QPushButton[variant="info"]:focus { border-color: $focus; }
+
 QFrame#rpSegments { background: $sunken; border: 2px solid $border; border-radius: 10px; }
 QPushButton[variant="segment"] {
     background: transparent; border: 2px solid transparent; border-radius: 6px;
@@ -149,6 +157,10 @@ QComboBox QAbstractItemView {
     background: $surface; color: $text; border: 2px solid $border;
     selection-background-color: $primary; selection-color: $on_primary; outline: none;
 }
+QComboBox:hover { background: $sunken; }
+QComboBox { combobox-popup: 0; }
+QComboBox QAbstractItemView::item { background: $surface; min-height: 28px; padding: 0 8px; }
+QComboBox QAbstractItemView::item:selected { background: $primary; color: $on_primary; }
 QAbstractSpinBox { padding-right: 22px; }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
     subcontrol-origin: border; width: 20px; border: none; background: transparent;
@@ -199,7 +211,10 @@ QScrollBar::handle:horizontal { background: $border_muted; border-radius: 3px; m
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 
-QToolTip { background: $surface; color: $text; border: 1px solid $border; padding: 4px; }
+QToolTip {
+    background: $surface; color: $text; border: 1px solid $border;
+    padding: 3px 4px; font-size: 12px;
+}
 """)
 
 

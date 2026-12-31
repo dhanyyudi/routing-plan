@@ -1,11 +1,11 @@
 """Controls for the departure time, odd-even plates and toll prices."""
 
-from qgis.PyQt.QtCore import QDateTime
-from qgis.PyQt.QtWidgets import QCheckBox, QDateTimeEdit, QVBoxLayout, QWidget
+from qgis.PyQt.QtCore import QDateTime, Qt
+from qgis.PyQt.QtWidgets import QCheckBox, QDateTimeEdit, QHBoxLayout, QVBoxLayout, QWidget
 
 from ..core.road_costs import PLATES, TOLL_CLASSES, offers_plate, offers_tolls
 from ..i18n import tr
-from .widgets import PillGroup, group, label, section
+from .widgets import Dropdown, InfoTip, group, heading, label
 
 NOW, DEPART, ARRIVE = 0, 1, 2
 
@@ -26,7 +26,7 @@ class TimeField(QWidget):
         kinds = [(NOW, tr("time_now")), (DEPART, tr("time_depart"))]
         if arrive:
             kinds.append((ARRIVE, tr("time_arrive")))
-        self.kind = PillGroup(kinds)
+        self.kind = Dropdown(tr("time_label"), kinds)
         self.edit = QDateTimeEdit()
         self.edit.setCalendarPopup(True)
         self.edit.setDisplayFormat("yyyy-MM-dd HH:mm")
@@ -55,15 +55,15 @@ def plate_items():
     return [("", tr("plate_off"))] + [(plate, tr(f"plate_{plate}")) for plate in PLATES]
 
 
-class PlateField(QWidget):
+class PlateField(Dropdown):
     def __init__(self):
-        super().__init__()
-        self.pills = PillGroup(plate_items())
-        _stack(self, self.pills, label(tr("plate_hint"), "hint"))
+        super().__init__(tr("plate_label"), plate_items())
+
+    def titled(self):
+        return group(tr("plate_label"), self, tip=tr("plate_hint"))
 
     def vmm(self):
-        plate = self.pills.value()
-        return {"plate": plate} if plate else {}
+        return {"plate": self.value()} if self.value() else {}
 
 
 class DepartureRules(QWidget):
@@ -77,9 +77,12 @@ class DepartureRules(QWidget):
         self._dialog = dialog
         self.time = TimeField()
         self.plate = PlateField()
-        self._plate_group = group(tr("plate_label"), self.plate)
-        _stack(self, group(tr("time_label"), self.time), self._plate_group)
-        self.layout().setSpacing(18)
+        self._plate_group = self.plate.titled()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(16)
+        for widget in (group(tr("time_label"), self.time), self._plate_group):
+            row.addWidget(widget, 1, Qt.AlignmentFlag.AlignTop)
         # A new source also gives new vehicles, so this signal is enough.
         dialog.mode_group.changed.connect(lambda _: self._refresh())
 
@@ -104,20 +107,19 @@ class RouteCosts(QWidget):
         super().__init__()
         self.plate = PlateField()
         self.tolls = QCheckBox(tr("tolls_add"))
-        self.toll_class = PillGroup(
-            [(0, tr("toll_class_auto")), *TOLL_CLASSES.items()]
+        self.toll_class = Dropdown(
+            tr("toll_class_label"), [(0, tr("toll_class_auto")), *TOLL_CLASSES.items()],
         )
+        class_name = tr("toll_class_label")
         self._class_group = group(
-            None, label(tr("toll_class_label"), "hint"), self.toll_class,
-            label(tr("toll_class_hint"), "hint"),
+            None,
+            heading(label(class_name, "hint"), InfoTip(class_name, tr("toll_class_hint"))),
+            self.toll_class,
         )
-        self._plate_group = group(tr("plate_label"), self.plate)
-        self._toll_group = QWidget()
-        box = QVBoxLayout(self._toll_group)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.addLayout(section(
-            tr("tolls_label"), self.tolls, label(tr("tolls_hint"), "hint"), self._class_group,
-        ))
+        self._plate_group = self.plate.titled()
+        self._toll_group = group(
+            tr("tolls_label"), self.tolls, self._class_group, tip=tr("tolls_hint"),
+        )
         _stack(self, self._plate_group, self._toll_group)
         self.layout().setSpacing(18)
         self._engine = self._mode = None
@@ -149,14 +151,14 @@ class RouteCosts(QWidget):
 
     def preset(self):
         return {
-            "plate": self.plate.pills.value(),
+            "plate": self.plate.value(),
             "tolls": self.tolls.isChecked(),
             "toll_class": self.toll_class.value(),
         }
 
     def apply_preset(self, preset):
-        self.plate.pills.set_value("")
-        self.plate.pills.set_value(preset.get("plate", ""))
+        self.plate.set_value("")
+        self.plate.set_value(preset.get("plate", ""))
         self.tolls.setChecked(preset.get("tolls", False))
         self.toll_class.set_value(0)
         self.toll_class.set_value(preset.get("toll_class", 0))

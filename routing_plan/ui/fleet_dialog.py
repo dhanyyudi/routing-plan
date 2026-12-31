@@ -126,7 +126,7 @@ class FleetDialog(RoutingDialog):
             section(tr("fleet_depot"), self.depot, self.return_check),
             point_list(self, tr("fleet_stops"), self.stops),
             section(
-                tr("fleet_vehicles"), self.vehicles, add_row, label(tr("fleet_vehicles_hint"), "hint"),
+                tr("fleet_vehicles"), self.vehicles, add_row, tip=tr("fleet_vehicles_hint"),
             ),
             section(tr("time_label"), self.time),
             section(
